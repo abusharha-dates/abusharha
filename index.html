@@ -5102,7 +5102,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 282, APP_DATE = '2026-11-29';
+var APP_BUILD = 283, APP_DATE = '2026-11-29';
 var MODE = (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
 var WTAG = '', MVT = 'إدخال', TF = 'pending', WLOC = '', CTV = {}, CTX = {}, USERS = [], LSEL = '';
@@ -5283,7 +5283,7 @@ function call0(fn, args) {
       var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej);
       r[fn].apply(r, args);
     } else if (MODE === 'api') {
-      netFetch(JSON.stringify({ fn: fn, args: args || [], h: DHASH }), NET_RETRY[fn] || (fn in NONCE_FN ? 3 : 1), fn === 'attend' ? 20000 : 30000)
+      netFetch(JSON.stringify({ fn: fn, args: args || [], h: DHASH }), NET_RETRY[fn] || (fn in NONCE_FN ? 3 : 1), fn === 'attend' ? 20000 : fn === 'meetOp' ? 120000 : 30000)
         .then(function (j) { if (j && j.ok) { try { deltaMerge(j); } catch (e) { DHASH = {}; DRAW = {}; } res(j.r); } else rej(new Error(j && j.error ? j.error : 'e_server')); })
         .catch(function (e) { rej(new Error(navigator.onLine === false ? t('e_offline') : t('e_net'))); });
     } else {
@@ -7644,9 +7644,11 @@ var Demo = (function () {
         else { var r2 = __gemini_(key2, CA2.model || 'gemini-2.5-flash', { contents: [{ role: 'user', parts: [{ text: 'أنت ' + AIK[TA.to] + ' في مؤسسة أبوشرحة للتمور. نفّذ هالمهمة من بيانات النظام فقط وسلّم النتيجة جاهزة ومختصرة بلهجة سعودية (جداول نصية لو تحتاج). لو البيانات ما تكفي قل وش الناقص بالضبط.\nالمهمة: ' + TA.t + '\nالبيانات: ' + String(JSON.stringify(x.ctx || {})).slice(0, 14000) }] }] }); var o2 = JSON.parse(r2.text); TA.res = o2.candidates[0].content.parts.filter(function (p) { return !p.thought; }).map(function (p) { return p.text || ''; }).join('').slice(0, 4000); }
         TA.hist = TA.hist || []; TA.hist.push({ at: tm, by: TA.to, from: TA.st, to: 'review' }); TA.st = 'review'; lg(R, { by: TA.to, kind: 'task', t: '🔎 نفّذت: ' + TA.t + '\n' + String(TA.res || '').slice(0, 600) }); save(); return out(R); }
       if (op === 'close') { boss(R); R.st = 'closed'; R.closed = tm; lg(R, { by: 'sys', t: '🔒 انتهى الاجتماع' }); save(); return out(R); }
-      if (op !== 'say') throw new Error('e_type');
+      if (op !== 'say' && op !== 'turn') throw new Error('e_type');
       if (R.st !== 'open') throw new Error('e_reason');
-      var txt = String(x.text || '').trim().slice(0, 2000); if (!txt) throw new Error('e_reason'); lg(R, { by: w.name, t: txt, v: x.voice ? 1 : 0 });
+      /* turn: الردود على دفعات (كل مساعد بطلب لحاله) عشان ما ينقطع الاتصال لو ردوا كلهم */
+      var TU = op === 'turn', PD = R.pend || {}, part = String(x.part || '');
+      var txt = TU ? String(PD.txt || '') : String(x.text || '').trim().slice(0, 2000); if (!txt) throw new Error('e_reason'); if (!TU) lg(R, { by: w.name, t: txt, v: x.voice ? 1 : 0 });
       /* مين يرد؟ اللي انذكر اسمه من المساعدين الحاضرين، ولو سؤال بدون اسم يرد سند (لو حاضر) */
       var nm0 = String(txt), ask = R.ai.filter(function (k) { return k !== 'claude' && k !== 'gpt' && nm0.indexOf(AIK[k]) > -1; });
       var allOp = /رأيكم|رايكم|وش تشوفون|ايش تشوفون|كلكم|الجميع/.test(nm0), XK = { claude: /claude|كلاود|كلود/i, gpt: /chat\s*gpt|gpt|شات|جي بي تي/i };
@@ -7656,7 +7658,7 @@ var Demo = (function () {
       var solo = !R.who.length && R.ai.length === 1 ? R.ai[0] : ''; if (solo && solo !== 'claude' && solo !== 'gpt' && !ask.length) ask = [solo];
       if (solo && (solo === 'claude' || solo === 'gpt') && !xAsk.length && typeof __aiSecret_ === 'function' && __aiSecret_(solo === 'gpt' ? 'OPENAI' : 'CLAUDE')) xAsk = [solo];
       /* 🧑‍💻 Claude (المطوّر): طلباته تنحفظ في صندوقه — منذر ينسخها ويرسلها لـ Claude في المحادثة */
-      if (R.ai.indexOf('claude') > -1 && (/claude|كلاود|كلود/i.test(nm0) || solo === 'claude') && (xAsk.indexOf('claude') < 0 || /طوّر|طور|برمج|أضف|اضف|صلّح|صلح|عدّل في النظام|النسخة/.test(nm0))) { D.claudeBox = D.claudeBox || []; D.claudeBox.push({ id: 'C' + Date.now().toString(36), at: tm, by: w.name, room: R.title, t: txt, st: 'new' }); lg(R, { by: 'claude', t: '📨 وصلني. انحفظ طلبك في صندوقي، وأشتغل عليه أول ما توصلني الرسالة في محادثة Claude (🏢 المكتب ← Claude ← 📋 انسخ).' }); if (!ask.length && !xAsk.length) { save(); return out(R); } } if (!ask.length && /[؟?]|وش|كم|ابغى|أبغى|عطني|اعطني|ممكن/.test(nm0) && R.ai.indexOf('sanad') > -1) ask = ['sanad'];
+      if (!TU && R.ai.indexOf('claude') > -1 && (/claude|كلاود|كلود/i.test(nm0) || solo === 'claude') && (xAsk.indexOf('claude') < 0 || /طوّر|طور|برمج|أضف|اضف|صلّح|صلح|عدّل في النظام|النسخة/.test(nm0))) { D.claudeBox = D.claudeBox || []; D.claudeBox.push({ id: 'C' + Date.now().toString(36), at: tm, by: w.name, room: R.title, t: txt, st: 'new' }); lg(R, { by: 'claude', t: '📨 وصلني. انحفظ طلبك في صندوقي، وأشتغل عليه أول ما توصلني الرسالة في محادثة Claude (🏢 المكتب ← Claude ← 📋 انسخ).' }); if (!ask.length && !xAsk.length) { save(); return out(R); } } if (!ask.length && /[؟?]|وش|كم|ابغى|أبغى|عطني|اعطني|ممكن/.test(nm0) && R.ai.indexOf('sanad') > -1) ask = ['sanad'];
       var CA = D.aiCfg || {}, key = typeof __aiSecret_ === 'function' ? __aiSecret_('GEMINI') : '';
       /* 🟠⚫ الآراء الإضافية: كل واحد يرد برأيه المستقل */
       var xRun = function () { if (!xAsk.length || typeof __xai_ !== 'function') return; var hx = R.log.slice(-30).map(function (e) { return (e.by === 'sys' ? '[النظام]' : AIK[e.by] ? '[' + AIK[e.by] + ']' : '[' + e.by + ']') + ' ' + e.t; }).join('\n'), ymx = tm.slice(0, 7);
@@ -7667,6 +7669,8 @@ var Demo = (function () {
       if (!ask.length && !xAsk.length) { var TOP = { noor: /سوشيال|تواصل|محتو|منشور|ستوري|تيك|انستقرام|سناب|تصوير|صور|فيديو|مقطع|تسويق|إعلان|اعلان|هاشتاق|عروض/, amin: /مبيع|ربح|أرباح|مصروف|بنك|ديون|دين|سيولة|ضريب|رسوم|حساب/, fahd: /عامل|عمال|موظف|دوام|تأخير|راتب|رواتب|سلف|خصم|إقام|اقام|رخص|إجاز|اجاز/ };
         Object.keys(TOP).forEach(function (k) { if (R.ai.indexOf(k) > -1 && TOP[k].test(nm0)) ask.push(k); });
         if (!ask.length) { var d0 = R.ai.indexOf('sanad') > -1 ? 'sanad' : R.ai.filter(function (k) { return k !== 'claude' && k !== 'gpt'; })[0]; if (d0) ask = [d0]; } }
+      if (x.defer && !TU) { R.pend = { txt: txt, at: tm }; save(); var oP = out(R); oP.pend = { g: ask.length ? 1 : 0, x: xAsk.slice() }; return oP; }
+      if (TU) { if (part === 'g') xAsk = []; else { ask = []; xAsk = xAsk.filter(function (k) { return k === part; }); } }
       if (!ask.length) { xRun(); save(); return out(R); }
       if (!CA.on || !key || typeof __gemini_ !== 'function') { xRun(); lg(R, { by: 'sys', t: '⚠️ المساعدين يحتاجون مفتاح Gemini مفعّل' }); save(); return out(R); }
       var ROLE = { sanad: 'سند: سكرتير منذر، يتابع المهام والمواعيد والعاجل', amin: 'أمين: المحاسب — المبيعات والأرباح والمصاريف والسيولة والديون والرسوم', fahd: 'فهد: الموارد البشرية — العمال والدوام والتأخير والسلف والخصومات والوثائق', noor: 'نور: التسويق — المبيعات والعروض والمنشورات', claude: 'Claude: رأي مستقل + مطوّر النظام (لا ترد باسمه)', gpt: 'ChatGPT: رأي مستقل (لا ترد باسمه)' };
@@ -12938,7 +12942,14 @@ function renderMeet() {
 function mtNew() { var tl = ($('mtT').value || '').trim(); if (!tl) return toast('⚠️ اكتب الموضوع', true); mtApi('new', { title: tl, who: MT.newWho, ai: MT.newAi }).then(function (r) { MT.id = r.meet.id; MT.room = r.meet; MT.tab = 'talk'; renderMeet(); }).catch(function (e) { toast('⚠️ ' + tErr(e), true); }); }
 function mtSet(v, kind) { var R = MT.room, who = R.who.slice(), ai = R.ai.slice(); if (kind === 'who') who = who.indexOf(v) > -1 ? who.filter(function (n) { return n !== v; }) : who.concat([v]); else ai = ai.indexOf(v) > -1 ? ai.filter(function (n) { return n !== v; }) : ai.concat([v]); mtApi('set', { id: MT.id, who: who, ai: ai }).then(function (r) { MT.room = r.meet; renderMeet(); }).catch(function (e) { toast('⚠️ ' + tErr(e), true); }); }
 function mtSay(voice) { var tx = ($('mtIn').value || '').trim(); if (!tx || MT.busy) return; MT.busy = true; var R = MT.room; R.log.push({ by: ME.name, t: tx, at: nowS() }); renderMeet(); var lg0 = $('mtLog'); if (lg0) lg0.insertAdjacentHTML('beforeend', '<div class="mtmsg sys"><span class="ldot sm"></span> ' + (R.ai.length ? 'المساعدين يقرون…' : '') + '</div>');
-  mtApi('say', { id: MT.id, text: tx, voice: voice ? 1 : 0, ctx: mtCtx(R.ai) }).then(function (r) { MT.busy = false; MT.room = r.meet; renderMeet(); var last = (r.meet.log || []).slice(-1)[0]; if (voice && last && MT_AI[last.by]) sdSpeak(last.t); }).catch(function (e) { MT.busy = false; toast('⚠️ ' + tErr(e), true); mtLoad(); }); }
+  var cx = mtCtx(R.ai), done = function () { MT.busy = false; renderMeet(); var last = (MT.room.log || []).slice(-1)[0]; if (voice && last && MT_AI[last.by]) sdSpeak(last.t); };
+  /* ردود المساعدين واحد ورا الثاني — كل رد بطلب لحاله */
+  var wait = function (nm) { renderMeet(); var l0 = $('mtLog'); if (l0) { l0.insertAdjacentHTML('beforeend', '<div class="mtmsg sys"><span class="ldot sm"></span> ' + esc(nm) + ' يكتب…</div>'); l0.scrollTop = l0.scrollHeight; } };
+  mtApi('say', { id: MT.id, text: tx, voice: voice ? 1 : 0, ctx: cx, defer: 1 }).then(function (r) { MT.room = r.meet; var P = r.pend; if (!P) return done();
+    var q = (P.g ? ['g'] : []).concat(P.x || []), nm = function (k) { return k === 'g' ? 'المساعدين' : (MT_AI[k] && MT_AI[k].n) || k; };
+    var step = function () { if (!q.length) return done(); var k = q.shift(); wait(nm(k));
+      mtApi('turn', { id: MT.id, part: k, ctx: cx }).then(function (r2) { MT.room = r2.meet; step(); }).catch(function (e) { if (isNetErr(e)) { MT.room.log.push({ by: 'sys', t: '⏳ ' + nm(k) + ' تأخر — بيطلع رده لما يجهز', at: nowS() }); setTimeout(function () { mtLoad(); }, 15000); } else MT.room.log.push({ by: 'sys', t: '⚠️ ' + nm(k) + ': ' + tErr(e), at: nowS() }); step(); }); };
+    step(); }).catch(function (e) { MT.busy = false; toast('⚠️ ' + tErr(e), true); mtLoad(); }); }
 function mtMic() { if (MT.rec) { MT.rec.stop(); return; } MT.rec = micListen({ btn: 'mtMic', inp: 'mtIn', go: function () { mtSay(true); }, done: function () { MT.rec = null; } }); if (!MT.rec) toast('🎤 استخدم مايك الكيبورد', true); }
 function mtTask(tid, st, needNote) { var go = function (nt) { mtApi('task', { id: MT.id, tid: tid, st: st, note: nt || '' }).then(function (r) { MT.room = r.meet; renderMeet(); }).catch(function (e) { toast('⚠️ ' + tErr(e), true); }); }; if (!needNote) return go(''); ask({ title: st === 'partial' ? '⚠️ وش الناقص؟' : '❌ ليش ما انفذت؟', html: '<textarea id="mtNt" rows="3" style="width:100%"></textarea>', ok: 'حفظ', collect: function () { return { n: $('mtNt').value.trim() }; } }).then(function (r) { if (r) go(r.v ? r.v.n : ''); }); }
 function mtAiDo(tid) { var R = MT.room; toast('🤖 جاري التنفيذ…'); mtApi('aiDo', { id: MT.id, tid: tid, ctx: mtCtx(['sanad', 'amin', 'fahd', 'noor']) }).then(function (r) { MT.room = r.meet; renderMeet(); }).catch(function (e) { toast('⚠️ ' + tErr(e), true); }); }
