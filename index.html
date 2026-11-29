@@ -1597,6 +1597,7 @@ select.icuNeed{border-color:#D9826B!important;background:#FFF6F2}
 .bcsel{display:flex;align-items:center;gap:8px;margin:4px 0 10px;font-weight:600}.bcsel select{flex:1}
 .vlock{text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}.vlock>b{font-size:38px}.vlock input{width:180px;text-align:center;font-size:22px;letter-spacing:6px}.vit{border:1px solid #eee3cf;border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer}.vit .vt{display:flex;justify-content:space-between;gap:6px;font-weight:700}.vit small{display:block;color:#8a7a66;margin-top:2px;direction:ltr;text-align:right}.vk{font-size:13px;margin-top:5px;line-height:1.7}.vmiss{color:#b26b00;font-weight:700}.vgo{display:block;margin:6px auto 0;background:none;border:1px dashed #c9b994;border-radius:10px;padding:6px 14px;color:#7a6a55;font-size:13px}
 .nrst{display:flex;gap:6px;margin:8px 0}.nrst div{flex:1;background:#faf6ee;border-radius:10px;padding:8px;text-align:center;font-size:12px}.nrst b{display:block;font-size:18px}
+.rck{display:flex;gap:8px;margin:8px 0}.rck div{flex:1;border-radius:12px;padding:10px;text-align:center;font-size:13px}.rck b{display:block;font-size:22px}.rck .g{background:#e7f5ea}.rck .y{background:#fff4dc}.rck .r{background:#fde9e6}
 .nracc{display:grid;grid-template-columns:1fr 1fr;gap:6px}.nracc div{border:1px solid var(--line,#e3ddd2);border-radius:10px;padding:8px;text-align:center;background:#faf6ee;font-weight:700;font-size:13.5px}.nracc div.ok{background:#e9f7ec;border-color:#7cc08a}.nracc small{display:block;font-weight:400;font-size:11.5px;color:#7a6a55}
 .nrcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:11.5px;margin-bottom:6px}.nrcal div{background:#faf6ee;border-radius:9px;padding:6px 1px;cursor:pointer}.nrcal .s-done{background:#e9f7ec}.nrcal .s-ok{background:#dff3e4}.nrcal .s-wait{background:#fff6e0}.nrcal .s-no{background:#fde8e6}
 .nrsec{margin:14px 12px 4px}.nrhd{margin-bottom:8px}.nrgrid{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:10px;align-items:start}@media(max-width:520px){.nrgrid{grid-template-columns:1fr}.nrprev{max-width:260px;margin:auto}}
@@ -5101,7 +5102,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 279, APP_DATE = '2026-11-29';
+var APP_BUILD = 281, APP_DATE = '2026-11-29';
 var MODE = (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
 var WTAG = '', MVT = 'إدخال', TF = 'pending', WLOC = '', CTV = {}, CTX = {}, USERS = [], LSEL = '';
@@ -12224,13 +12225,15 @@ function bkAuto(r) {
   var A = acctCfg(DB), ty = r.ty, de = r.de, U = A.cls[r.id];
   if (U) return { c: U.c, sup: U.sup, note: U.note, man: 1 };
   if (/دائنة التاجر/.test(ty) && /^P1/.test(de)) return { c: 'mada', bd: bkBatchDay(de, r.d) };
+  /* صيغة ثانية من الراجحي: «نقاط بيع - دائنة التاجر» بدون رقم الدفعة — إيداع مدى، ونحسبه على اليوم اللي قبله (التسوية تنزل ثاني يوم) */
+  if (/نقاط بيع|دائنة التاجر|POS/i.test(ty) && r.cr && !/مدين/.test(ty)) { var bd0 = bkBatchDay(de, r.d); return { c: /^MC|ماستر/i.test(de) ? 'master' : /^VC|^VI|فيزا/i.test(de) ? 'visa' : 'mada', bd: bd0 !== r.d ? bd0 : sdAdd(r.d, -1) }; }
   if (/عمليات التجار/.test(ty)) return { c: /^MC/.test(de) ? 'master' : /^AM/.test(de) ? 'amex' : 'visa', bd: bkBatchDay(de, r.d) };
   if (/مدين التاجر|رسوم/.test(ty)) return { c: 'fee', low: /Low usage/i.test(de) };
   if (/خدمات المقيمين|مقيم|جوازات/.test(ty + de)) return { c: 'gov' };
   if (ty === 'تحويل' && r.dr && /مؤسسة|ابوشرحه للتمور/.test(de)) return { c: 'sweep' };
   if (/تحويل داخلية/.test(ty) && r.cr) return { c: 'in_owner' };
   var nm = bkName(de), rl = A.rules.find(function (x) { return x.k === nm; }); if (rl) return { c: rl.c, sup: rl.sup, rule: 1 };
-  if (r.dr) { var P = (DB.invPays || []).find(function (p) { return /تحويل/.test(p.method || '') && Math.abs((Number(p.amount) || 0) - Math.abs(r.dr)) <= 1 && Math.abs((sdParse(String(p.date).slice(0, 10)) - sdParse(r.d)) / 864e5) <= 4; }); if (P) { var iv = (DB.invoices || []).find(function (x) { return String(x.id) === String(P.invId); }); return { c: 'sup', sup: iv ? iv.supplier : '', auto: 1 }; } }
+  if (r.dr) { var P = (DB.invPays || []).find(function (p) { return /تحويل/.test(p.method || '') && Math.abs((Number(p.amount) || 0) - Math.abs(r.dr)) <= 1 && Math.abs((sdParse(String(p.date).slice(0, 10)) - sdParse(r.d)) / 864e5) <= 4; }); if (P) { var iv = (DB.invoices || []).find(function (x) { return String(x.id) === String(P.invId); }); return { c: 'sup', sup: iv ? iv.supplier : '', auto: 1, pay: P.id }; } }
   if (/Reserved/i.test(ty)) return { c: '?', hint: 'hold' };
   if (A.cust && de.indexOf(A.cust) > -1 && r.dr) return { c: '?', hint: 'cust' };
   return { c: '?' };
@@ -12247,7 +12250,31 @@ function acBankH() {
   var BY = {}, CL = {}; rows.forEach(function (r) { if (!r.k.bd || !r.acct.loc) return; var k = r.k.bd + '|' + r.acct.loc, o = BY[k] = BY[k] || { mada: 0, card: 0 }; if (r.k.c === 'mada') o.mada += r.cr; else o.card += r.cr; });
   (DB.dailyClose || []).forEach(function (c) { var d = String(c.date).slice(0, 10); if (c.status === 'مُعاد' || d < R[0] || d > R[1]) return; var k = d + '|' + c.loc, o = CL[k] = CL[k] || { mada: 0, card: 0 }; o.mada += Number(c.mada) || 0; o.card += (Number(c.visa) || 0) + (Number(c.master) || 0); });
   var LOCS = {}; A.accts.forEach(function (a) { if (a.loc) LOCS[a.loc] = 1; }), lastBank = {}; rows.forEach(function (r) { if (r.acct.loc && (!lastBank[r.acct.loc] || r.d > lastBank[r.acct.loc])) lastBank[r.acct.loc] = r.d; });
-  h += '<div class="card"><h3>🔗 ' + esc(t('acMatchT', gdMName(AC.ym, 1))) + '</h3><p class="hint">' + esc(t('acMatchH')) + '</p>';
+  /* 🔗 مطابقة البنك عملية بعملية: ✅ تمت · ⏳ معلقة · ❓ في البنك بدون أصل */
+  var td0 = todayS(), IT = [], usedB = {}, LN = function (l) { return ln(l); }, accOf = function (l) { return A.accts.filter(function (a) { return a.loc === l; }).map(function (a) { return '···' + a.n; }).join(' + '); };
+  var bkBy = {}; rows.forEach(function (r) { if (!r.k.bd || !r.acct.loc || !r.cr) return; var kind = r.k.c === 'mada' ? 'mada' : ['visa', 'master', 'amex'].indexOf(r.k.c) > -1 ? 'card' : ''; if (!kind) return; var k = r.k.bd + '|' + r.acct.loc + '|' + kind; (bkBy[k] = bkBy[k] || []).push(r); });
+  var cls = {}; (DB.dailyClose || []).forEach(function (c) { var d = String(c.date).slice(0, 10); if (c.status === 'مُعاد' || d < R[0] || d > R[1]) return; [['mada', Number(c.mada) || 0], ['card', (Number(c.visa) || 0) + (Number(c.master) || 0)]].forEach(function (x) { if (!x[1]) return; var k = d + '|' + c.loc + '|' + x[0]; cls[k] = (cls[k] || 0) + x[1]; }); });
+  Object.keys(cls).forEach(function (k) { var p = k.split('|'), d = p[0], l = p[1], kind = p[2], amt = Math.round(cls[k] * 100) / 100, B = bkBy[k] || [], got = Math.round(B.reduce(function (a, r) { return a + r.cr; }, 0) * 100) / 100, diff = Math.round((got - amt) * 100) / 100;
+    B.forEach(function (r) { usedB[r.id] = 1; }); var tol = kind === 'mada' ? Math.max(2, amt * 0.015) : Math.max(3, amt * 0.035), lag = kind === 'mada' ? 2 : 5, lb = lastBank[l] || '';
+    var st = got && Math.abs(diff) <= tol ? 'ok' : got ? 'part' : (!lb || sdAdd(d, lag) > lb) ? 'wait' : 'late';
+    IT.push({ d: d, loc: l, what: 'إقفال ' + LN(l) + ' — ' + (kind === 'mada' ? 'مدى' : 'فيزا/ماستر'), amt: amt, bank: B.length ? B.map(function (r) { return r.d.slice(5) + ' · ···' + r.n + ' · ' + num(r.cr); }).join('<br>') : '', diff: got ? diff : null, st: st }); });
+  (DB.invPays || []).forEach(function (p) { var d = String(p.date).slice(0, 10); if (!/تحويل/.test(p.method || '') || d < R[0] || d > R[1]) return; var iv = (DB.invoices || []).find(function (x) { return String(x.id) === String(p.invId); }) || {}, B = rows.filter(function (r) { return r.k.pay === p.id; });
+    B.forEach(function (r) { usedB[r.id] = 1; }); var lb = Object.keys(lastBank).map(function (k) { return lastBank[k]; }).sort().pop() || '';
+    IT.push({ d: d, loc: '', what: 'سداد ' + (iv.supplier || 'مورد') + ' — تحويل', amt: -Math.abs(Number(p.amount) || 0), bank: B.map(function (r) { return r.d.slice(5) + ' · ···' + r.n + ' · ' + num(r.dr); }).join('<br>'), diff: null, st: B.length ? 'ok' : (!lb || sdAdd(d, 4) > lb) ? 'wait' : 'late' }); });
+  rows.forEach(function (r) { if (r.d < R[0] || r.d > R[1] || usedB[r.id]) return; var isSale = ['mada', 'visa', 'master', 'amex'].indexOf(r.k.c) > -1; if (!isSale && r.k.c !== '?') return;
+    IT.push({ d: r.d, loc: r.acct.loc || '', what: '—', amt: r.cr || r.dr, bank: r.d.slice(5) + ' · ···' + r.n + ' · ' + esc(r.ty) + '<small class="sub2">' + esc(bkName(r.de)) + '</small>', diff: null, st: 'orph', bid: r.id, bnm: bkName(r.de), bdr: r.dr ? 1 : 0, sale: isSale }); });
+  var RF = AC.rcLoc || '', IT2 = IT.filter(function (x) { return !RF || x.loc === RF || (!x.loc && RF === '-'); }), grp = { ok: [], pend: [], orph: [] };
+  IT2.forEach(function (x) { (x.st === 'ok' ? grp.ok : x.st === 'orph' ? grp.orph : grp.pend).push(x); });
+  var sum = function (L) { return num(gdR(L.reduce(function (a, x) { return a + Math.abs(x.amt); }, 0))); }, RT = AC.rcTab || 'pend';
+  h += '<div class="card"><h3>🔗 مطابقة البنك — ' + esc(gdMName(AC.ym, 1)) + '</h3><p class="hint">من النظام: إقفالات المدى والفيزا/ماستر لكل فرع + سداد الموردين بالتحويل. من البنك: الكشوفات اللي ترفعها. الصفا = ···2191 + ···7728 مع بعض. المدى ينزل ثاني يوم، والفيزا/ماستر بعد 2-3 أيام بعد الرسوم.</p>' +
+    '<div class="bctabs">' + [['', 'كل الفروع']].concat(Object.keys(LOCS).map(function (l) { return [l, LN(l) + ' (' + accOf(l) + ')']; })).concat([['-', 'تحويلات الموردين']]).map(function (x) { return '<button type="button" class="' + (RF === x[0] ? 'on' : '') + '" onclick="AC.rcLoc=\'' + x[0] + '\';renderAcct()">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
+    '<div class="rck"><div class="g"><b>' + grp.ok.length + '</b>✅ تمت (نزلت البنك)<br>' + sum(grp.ok) + '</div><div class="y"><b>' + grp.pend.length + '</b>⏳ معلقة / ناقصة<br>' + sum(grp.pend) + '</div><div class="r"><b>' + grp.orph.length + '</b>❓ في البنك بدون أصل<br>' + sum(grp.orph) + '</div></div>' +
+    '<div class="bctabs">' + [['pend', '⏳ معلقة (' + grp.pend.length + ')'], ['orph', '❓ بدون أصل (' + grp.orph.length + ')'], ['ok', '✅ تمت (' + grp.ok.length + ')']].map(function (x) { return '<button type="button" class="' + (RT === x[0] ? 'on' : '') + '" onclick="AC.rcTab=\'' + x[0] + '\';renderAcct()">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
+    qaTbl(['اليوم', 'من النظام', 'المبلغ', 'في البنك', 'الحالة'], grp[RT].sort(function (a, b) { return a.d < b.d ? -1 : 1; }).slice(0, 300).map(function (x) {
+      var stT = x.st === 'ok' ? '✅ طابق' + (x.diff ? '<small class="sub2">فرق ' + num(x.diff) + (x.diff < 0 ? ' (رسوم)' : '') + '</small>' : '') : x.st === 'part' ? '<b class="neg">⚠️ ناقص ' + num(-x.diff) + '</b>' : x.st === 'wait' ? '⏳ ينتظر الكشف' : x.st === 'late' ? '<b class="neg">🔴 متأخرة — ما نزلت</b>' : (x.sale ? '❓ إيداع بدون إقفال' : '❓ صنّفه') + (x.bid ? ' <button type="button" class="ghost sm" onclick="acCls(' + esc(q(x.bid)) + ',' + esc(q(x.bnm)) + ',' + x.bdr + ')">✏️</button>' : '');
+      return [esc(x.d.slice(5)), esc(x.what), '<b class="' + (x.amt < 0 ? 'neg' : 'pos') + '">' + num(x.amt) + '</b>', x.bank || '—', stT]; })) + '</div>';
+  h += '<details class="card"><summary>📊 الجدول اليومي القديم (مجاميع الأيام)</summary>';
+  h += '<div><h3>🔗 ' + esc(t('acMatchT', gdMName(AC.ym, 1))) + '</h3><p class="hint">' + esc(t('acMatchH')) + '</p>';
   Object.keys(LOCS).forEach(function (l) { var tr = [], cm = 0, ok = 0, bad = 0, wait = 0;
     for (var d = R[0]; d <= R[1] && d <= todayS(); d = sdAdd(d, 1)) { var c = CL[d + '|' + l], b = BY[d + '|' + l] || { mada: 0, card: 0 }; if (!c && !b.mada && !b.card) continue; c = c || { mada: 0, card: 0 };
       var dm = Math.round((b.mada - c.mada) * 100) / 100, dc = Math.round((b.card - c.card) * 100) / 100; cm += dm; var st;
@@ -12255,6 +12282,7 @@ function acBankH() {
       tr.push([esc(d.slice(5)), num(c.mada), num(b.mada), '<span class="' + (st === '⚠️' ? 'neg' : '') + '">' + num(dm) + '</span>', num(c.card), num(gdR(b.card)), st]); }
     h += '<details class="ntsec"' + (bad ? ' open' : '') + '><summary><b>' + esc(ln(l)) + '</b> — ✅ ' + ok + ' · ⚠️ ' + bad + ' · ⏳ ' + wait + '</summary>' + qaTbl([t('qaDate'), t('acClMada'), t('acBkMada'), t('acDiff'), t('acClCard'), t('acBkCard'), ''], tr) + '</details>'; });
   h += '<small class="muted">' + esc(t('acMatchLeg')) + '</small></div>';
+  h += '</details>';
   /* الحركات الخارجة والداخلة غير المبيعات */
   var M = rows.filter(function (r) { return r.d >= R[0] && r.d <= R[1] && ['mada', 'visa', 'master', 'amex'].indexOf(r.k.c) < 0; }), G = {}; M.forEach(function (r) { G[r.k.c] = (G[r.k.c] || 0) + (r.cr - Math.abs(r.dr)); });
   var unk = M.filter(function (r) { return r.k.c === '?'; }), fees = M.filter(function (r) { return r.k.c === 'fee'; }), low = fees.filter(function (r) { return r.k.low; });
