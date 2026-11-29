@@ -1596,6 +1596,7 @@ select.icuNeed{border-color:#D9826B!important;background:#FFF6F2}
 /* 📦 جرد الأقسام */
 .bcsel{display:flex;align-items:center;gap:8px;margin:4px 0 10px;font-weight:600}.bcsel select{flex:1}
 .vlock{text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}.vlock>b{font-size:38px}.vlock input{width:180px;text-align:center;font-size:22px;letter-spacing:6px}.vit{border:1px solid #eee3cf;border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer}.vit .vt{display:flex;justify-content:space-between;gap:6px;font-weight:700}.vit small{display:block;color:#8a7a66;margin-top:2px;direction:ltr;text-align:right}.vk{font-size:13px;margin-top:5px;line-height:1.7}.vmiss{color:#b26b00;font-weight:700}.vgo{display:block;margin:6px auto 0;background:none;border:1px dashed #c9b994;border-radius:10px;padding:6px 14px;color:#7a6a55;font-size:13px}
+.nrst{display:flex;gap:6px;margin:8px 0}.nrst div{flex:1;background:#faf6ee;border-radius:10px;padding:8px;text-align:center;font-size:12px}.nrst b{display:block;font-size:18px}
 .nracc{display:grid;grid-template-columns:1fr 1fr;gap:6px}.nracc div{border:1px solid var(--line,#e3ddd2);border-radius:10px;padding:8px;text-align:center;background:#faf6ee;font-weight:700;font-size:13.5px}.nracc div.ok{background:#e9f7ec;border-color:#7cc08a}.nracc small{display:block;font-weight:400;font-size:11.5px;color:#7a6a55}
 .nrcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:11.5px;margin-bottom:6px}.nrcal div{background:#faf6ee;border-radius:9px;padding:6px 1px;cursor:pointer}.nrcal .s-done{background:#e9f7ec}.nrcal .s-ok{background:#dff3e4}.nrcal .s-wait{background:#fff6e0}.nrcal .s-no{background:#fde8e6}
 .nrsec{margin:14px 12px 4px}.nrhd{margin-bottom:8px}.nrgrid{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:10px;align-items:start}@media(max-width:520px){.nrgrid{grid-template-columns:1fr}.nrprev{max-width:260px;margin:auto}}
@@ -5100,7 +5101,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 272, APP_DATE = '2026-11-29';
+var APP_BUILD = 274, APP_DATE = '2026-11-29';
 var MODE = (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
 var WTAG = '', MVT = 'إدخال', TF = 'pending', WLOC = '', CTV = {}, CTX = {}, USERS = [], LSEL = '';
@@ -7391,12 +7392,14 @@ var Demo = (function () {
         var have = {}, want = []; N.posts.forEach(function (p) { if (p.st !== 'no') have[p.day] = 1; });
         if (/^\d{4}-\d\d-\d\d$/.test(x.day || '')) want = [x.day]; else { var nd = Math.min(14, Math.max(1, Number(x.days) || 7)); for (var i = 0; i < nd; i++) { var d0 = sdAdd(td, i); if (!have[d0]) want.push(d0); } }
         if (!want.length) return ret({ nrMsg: 'full' });
-        var pr = 'أنتِ نور، مسؤولة حسابات التواصل (تيك توك، انستقرام، سناب) لـ' + BR + '. ' + VOICE + '\nجهزي منشور واحد لكل يوم من هالأيام: ' + want.join('، ') + '. نوّعي بين استوري ومقطع قصير ومنشور، واربطيها بالمناسبات الجاية والأصناف الأكثر بيعاً والعروض اللي في البيانات. الوقت المناسب للنشر بالليل غالباً.' + (x.note ? '\nطلب صاحب المحل: ' + String(x.note).slice(0, 400) : '') + '\nبيانات النظام: ' + String(JSON.stringify(x.ctx || {})).slice(0, 10000) + '\nأرجعي JSON فقط: {"posts":[' + JS + ']}';
+        var TR = nrTrend(D, td) || {};
+        var pr = 'أنتِ نور، مسؤولة حسابات التواصل (تيك توك، انستقرام، سناب) لـ' + BR + '. ' + VOICE + '\nجهزي منشور واحد لكل يوم من هالأيام: ' + want.join('، ') + '. نوّعي بين استوري ومقطع قصير ومنشور، واربطيها بالمناسبات الجاية والأصناف الأكثر بيعاً والعروض اللي في البيانات. الوقت المناسب للنشر بالليل غالباً.\nالهاشتاقات: كل منشور فيه 2-3 من الثابتة (' + NR_TAGS.join(' ') + ')' + ((TR.tags || []).length ? ' + 2-3 من الرائجة هالأسبوع اللي لها علاقة بالموضوع (' + TR.tags.join(' ') + ') — لا تحط ترند ما له علاقة' : '') + '.' + (x.note ? '\nطلب صاحب المحل: ' + String(x.note).slice(0, 400) : '') + '\nبيانات النظام: ' + String(JSON.stringify(x.ctx || {})).slice(0, 10000) + '\nأرجعي JSON فقط: {"posts":[' + JS + ']}';
         var g = gem(pr, 0.8); if (g.fail) return ret({ nrFail: g.fail });
         var n = 0; (g.j.posts || []).forEach(function (q) { if (!q || want.indexOf(q.day) < 0 || (want.length > 1 && have[q.day])) return; have[q.day] = 1; N.posts.push(fill({ id: 'N' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), day: q.day, st: 'wait', at: tm, by: w.name, hist: [], note: String(x.note || '').slice(0, 300) }, q)); n++; });
         if (n) { aud(w.name, 'نور: جهزت منشورات', String(n)); if (typeof __sdSend_ === 'function') { try { __sdSend_('📣 نور جهزت ' + n + ' منشور — تنتظر اعتمادك (التسويق ← 📣 نور)'); } catch (e) { } } }
         save(); return ret({ nrMsg: n ? 'made' : 'none', nrN: n });
       }
+      if (op === 'trend') { var T2 = nrTrend(D, td, true); save(); return ret({ nrFail: T2 && T2.at === td ? '' : (C.on && key ? 'err' : 'off') }); }
       if (op === 'redo') { var pr0 = P(); var g2 = gem('أنتِ نور، مسؤولة حسابات التواصل لـ' + BR + '. ' + VOICE + '\nهذا منشور جهزتيه: ' + JSON.stringify({ day: pr0.day, time: pr0.time, kind: pr0.kind, plat: pr0.plat, title: pr0.title, sub: pr0.sub, text: pr0.text, video: pr0.video, img: pr0.img }) + '\nصاحب المحل يبغى تعديل: ' + String(x.note || '').slice(0, 500) + '\nأرجعي JSON فقط بنفس الشكل: ' + JS, 0.7); if (g2.fail) return ret({ nrFail: g2.fail });
         pr0.hist = pr0.hist || []; pr0.hist.push({ at: tm, by: w.name, why: String(x.note || '').slice(0, 300), title: pr0.title, sub: pr0.sub, text: pr0.text }); fill(pr0, g2.j.day ? g2.j : (g2.j.posts || [g2.j])[0] || {}); pr0.st = 'wait'; save(); return ret({ nrMsg: 'redo' }); }
       if (op === 'set') { var ps = P(); ps.hist = ps.hist || []; ps.hist.push({ at: tm, by: w.name, why: 'تعديل يدوي', title: ps.title, sub: ps.sub, text: ps.text, day: ps.day, time: ps.time });
@@ -7557,7 +7560,8 @@ var Demo = (function () {
         team: SANAD_TEAM.map(function (m) { return m.k + '=' + m.n + ' (' + m.r + ')'; }),
         people: D.workers.filter(function (k) { return k.role === MANAGER_ROLE && k.active !== 'موقوف' && k.name !== w.name; }).map(function (k) { return k.name; }),
         staff: sdStaff(D),
-        inbox: S.inbox.filter(function (r) { return r.st === 'new'; }).map(function (r) { return r.from + ': ' + String(r.text).slice(0, 120); })
+        inbox: S.inbox.filter(function (r) { return r.st === 'new'; }).map(function (r) { return r.from + ': ' + String(r.text).slice(0, 120); }),
+        social: (function () { try { return nrStatus(D, td); } catch (e) { return null; } })()
       };
       var pr = 'أنت «سند»، مساعد شخصي وسكرتير لمنذر صاحب مؤسسة أبوشرحة للتمور (3 فروع ومستودع في جيزان). تتكلم بلهجة سعودية بيضاء مختصرة ودافئة مثل موظف قريب، بدون مبالغة. المؤسسة في ضائقة مالية وديون، فلا تقترح أشياء مكلفة.\n' +
         'فريقك: ' + st.team.join('، ') + '. وزّع المهام على المختص (owner = المفتاح الإنجليزي). ولو قال «خلّ فلان…» وفلان من people حط اسمه في to (يوصله تنبيه).\n' +
@@ -7568,12 +7572,19 @@ var Demo = (function () {
         'لو أمر موارد بشرية (خصم، سلفة، إجازة، دوام، تأخير، غياب، راتب، اعتماد الرواتب) أو سؤال عنها: أضف {"type":"fahd","text":"الأمر بكلامه"} وفهد يجهزه للموافقة.\n' +
         'لو قال فكرة: سجّلها idea_add بعنوان قصير واضح، واكتب في text تحليل مختصر (الفايدة، التكلفة التقريبية، الخطوات) وحدد owner المناسب.\n' +
         'لو طلب سحب/مزامنة من ديجيتال برو: salem_pull. لو قال خلصنا مهمة: task_done بالـ id.\n' +
-        'أرجع JSON فقط: {"reply": ردك القصير المناسب للقراءة بصوت (بدون رموز كثيرة), "actions": [{"type":"task_add","t":"","pr":"hi|n","owner":"","to":"اسم من people أو فاضي","due":"YYYY-MM-DD|"} | {"type":"task_done","id":""} | {"type":"idea_add","title":"","text":"","owner":""} | {"type":"date_add","kind":"iqama|license|violation|payment|other","title":"","who":"","d":"YYYY-MM-DD","amt":0} | {"type":"hr_doc","name":"","name_en":"","idNo":"","match":"","cands":[],"img":0,"f":{"idExp":"","wpExp":"","passNo":"","passExp":"","insExp":"","dlExp":"","erExp":"","travel":""}} | {"type":"salem_pull"}]}\n' +
+        (hasAudio ? 'فيه رسالة صوتية: اسمعها كاملة وافهمها، واكتب نصها في heard، ورد على اللي قاله فيها بالضبط — لا ترد بملخص المهام إلا لو هو سأل عنها.\n' : '') + 'لا تعيد نفس كلامك السابق؛ رد على الطلب الجديد مباشرة.\n' + 'أرجع JSON فقط: {"heard": "نص الرسالة الصوتية لو فيه صوت، غير كذا فاضي", "reply": ردك القصير المناسب للقراءة بصوت (بدون رموز كثيرة), "actions": [{"type":"task_add","t":"","pr":"hi|n","owner":"","to":"اسم من people أو فاضي","due":"YYYY-MM-DD|"} | {"type":"task_done","id":""} | {"type":"idea_add","title":"","text":"","owner":""} | {"type":"date_add","kind":"iqama|license|violation|payment|other","title":"","who":"","d":"YYYY-MM-DD","amt":0} | {"type":"hr_doc","name":"","name_en":"","idNo":"","match":"","cands":[],"img":0,"f":{"idExp":"","wpExp":"","passNo":"","passExp":"","insExp":"","dlExp":"","erExp":"","travel":""}} | {"type":"salem_pull"}]}\n' +
         (x.prev ? 'كلامه السابق: ' + String(x.prev).slice(0, 300) + '\n' : '') + 'كلام منذر الحين: ' + (txt || (hasAudio ? '(رسالة صوتية مرفقة)' : '(صورة مرفقة)'));
       var parts = [{ text: pr }]; media.forEach(function (m) { if (m && m.b64 && /^(audio|image)\/|application\/pdf/.test(m.mime)) parts.push({ inlineData: { mimeType: m.mime, data: m.b64 } }); });
-      var r; try { r = __gemini_(key, C.model || 'gemini-2.5-flash', { contents: [{ role: 'user', parts: parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.4 } }); } catch (e) { return { reply: '⚠️ ما قدرت أوصل لـ Gemini الحين. ' + sanadBriefText(D, 'now', td), done: done }; }
-      if (r.code !== 200) return { reply: '⚠️ Gemini ' + (r.code === 429 ? 'خلص حده' : 'ما رد (' + r.code + ')') + '.\n' + sanadBriefText(D, 'now', td), done: done };
-      var j; try { var o = JSON.parse(r.text), tx = o.candidates[0].content.parts.filter(function (p) { return !p.thought; }).map(function (p) { return p.text || ''; }).join(''); j = JSON.parse(tx.replace(/^```(json)?|```$/g, '').trim()); } catch (e) { return { reply: '⚠️ ما فهمت الرد. جرّب مرة ثانية.', done: done }; }
+      /* محاولات: الموديل المختار ← gemini-2.5-flash (مرتين) — وقراءة مرنة للرد. ولو فشل نقول السبب بوضوح بدل ما نكرر الملخص */
+      var j = null, why = '', body = { contents: [{ role: 'user', parts: parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.4, maxOutputTokens: 8192 } };
+      [C.model || 'gemini-2.5-flash', 'gemini-2.5-flash', 'gemini-2.5-flash'].filter(function (m, i, a) { return i === 2 || a.indexOf(m) === i; }).some(function (m) { var r; try { r = __gemini_(key, m, body); } catch (e) { why = 'net'; return false; }
+        if (r.code !== 200) { why = String(r.code); return r.code === 401 || r.code === 403; }
+        var tx = ''; try { var o = JSON.parse(r.text), c0 = (o.candidates || [])[0] || {}; tx = ((c0.content || {}).parts || []).filter(function (p) { return !p.thought; }).map(function (p) { return p.text || ''; }).join('').trim(); if (!tx) { why = c0.finishReason || 'empty'; return false; } } catch (e) { why = 'parse'; return false; }
+        var t1 = tx.replace(/^```(json)?|```$/g, '').trim(); try { j = JSON.parse(t1); } catch (e) { try { j = JSON.parse(t1.slice(t1.indexOf('{'), t1.lastIndexOf('}') + 1)); } catch (e2) { j = null; } }
+        if (!j || typeof j !== 'object') { var mm = t1.match(/"reply"\s*:\s*"((?:[^"\\]|\\.)*)/); j = { reply: mm ? mm[1].replace(/\\n/g, '\n').replace(/\\"/g, '"') : t1.replace(/[{}\[\]"]/g, ' ').slice(0, 1500), actions: [] }; }
+        return true; });
+      if (!j) return { reply: (hasAudio ? '🎙️ وصلني صوتك بس ما قدرت أحلله' : '⚠️ ما قدرت أرد') + (why === '429' ? ' — وصلنا حد Gemini، جرّب بعد دقيقة.' : /^5/.test(why) ? ' — خادم Gemini مشغول، أعد الإرسال بعد شوي.' : why === 'net' ? ' — ما فيه اتصال.' : ' — أعد الإرسال' + (hasAudio ? ' أو اكتبها.' : '.')) + ' (' + why + ')', done: done };
+      if (hasAudio && j.heard) j.reply = '🎙️ سمعتك تقول: «' + String(j.heard).slice(0, 300) + '»\n\n' + String(j.reply || '');
       act(j.actions); var ym = td.slice(0, 7); C.use = C.use || {}; C.use[ym] = (C.use[ym] || 0) + 1; save();
       return { reply: String(j.reply || '👍').slice(0, 3500), done: done, voice: hasAudio || /صوت|اسمع/.test(txt), pend: pend.map(function (p) { return p._text ? { id: p.id, text: p._text, buttons: p._btns } : Object.assign({}, p, { text: sdPendText(D, p), buttons: sdPendBtns(p) }); }) };
     },
@@ -7730,8 +7741,8 @@ var Demo = (function () {
       else if ((h === C.pm && !dy.pm) || force === 'pm') { dy.pm = now(); M.push({ text: sanadBriefText(D, 'pm', td), voice: true }); var FL = (S.flog || []).filter(function (k) { return String(k.at).slice(0, 10) === td; }); if (FL.length) M.push({ text: '👷 اللي سواه فهد اليوم بأوامر ' + FL.map(function (k) { return k.by; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(' و ') + ':\n' + FL.map(function (k) { return '• ' + k.t; }).join('\n') }); }
       else if (h > C.am && h < C.pm && (h - C.am) % C.remH === 0 && !(dy.rem || {})[h]) {
         (dy.rem = dy.rem || {})[h] = 1;
-        X.urgent.filter(function (u) { return u.kind === 'task' && !u.snz; }).slice(0, 3).forEach(function (u) { M.push({ text: '⏰ تذكير: ' + u.t.replace(/^🔴 /, ''), buttons: [[{ text: '✅ تم', callback_data: 'd|' + u.id }, { text: '⏳ ساعتين', callback_data: 's|' + u.id }]] }); });
-        X.urgent.filter(function (u) { return u.kind === 'date'; }).slice(0, 2).forEach(function (u) { M.push({ text: u.t, buttons: String(u.id).indexOf('hr|') === 0 ? null : [[{ text: '✅ تم', callback_data: 'D|' + u.id }]] }); });
+        dy.rc = dy.rc || {}; X.urgent.filter(function (u) { return u.kind === 'task' && !u.snz && (dy.rc[u.id] || 0) < 2; }).slice(0, 3).forEach(function (u) { dy.rc[u.id] = (dy.rc[u.id] || 0) + 1; M.push({ text: '⏰ تذكير: ' + u.t.replace(/^🔴 /, ''), buttons: [[{ text: '✅ تم', callback_data: 'd|' + u.id }, { text: '⏳ ساعتين', callback_data: 's|' + u.id }]] }); });
+        X.urgent.filter(function (u) { return u.kind === 'date' && (dy.rc[u.id] || 0) < 1; }).slice(0, 2).forEach(function (u) { dy.rc[u.id] = 1; M.push({ text: u.t, buttons: String(u.id).indexOf('hr|') === 0 ? null : [[{ text: '✅ تم', callback_data: 'D|' + u.id }]] }); });
         if (S.salem.req && !S.salem.req.warn && Date.now() - (Number(S.salem.req.ms) || 0) > 3 * 36e5) { S.salem.req.warn = 1; M.push({ text: '🔗 طلب السحب من ديجيتال برو ما انتفذ من 3 ساعات — تأكد إن الجهاز شغال وسالم مربوط.' }); }
       }
       if (M.length) save(); return { msgs: M };
@@ -12417,6 +12428,21 @@ function mkAnH() {
 /* ===== 📣 نور: إدارة حسابات التواصل ===== */
 var NR_PL = { tiktok: '🎵 تيك توك', ig: '📸 انستقرام', snap: '👻 سناب', gmap: '📍 قوقل ماب', other: '💬 ثاني' }, NR_K = { story: '📱 استوري', video: '🎬 مقطع', post: '🖼️ منشور' }, NR_ST = { wait: '🕐', ok: '🟢', done: '✅', no: '❌' };
 var NR_FAIL = { off: 'شغّل الذكاء (Gemini) من إعدادات البحث الذكي', demo: 'هذي نسخة تجربة — يشتغل في النسخة الحقيقية', limit: 'وصلنا حد Gemini — جرّب بعد دقيقة', key: 'مفتاح Gemini فيه مشكلة', net: 'ما فيه اتصال', err: 'Gemini ما رد — جرّب مرة ثانية', noimg: 'ما طلعت صورة — جرّب مرة ثانية أو ارفع صورتك' };
+var NR_ACC = [['📸 انستقرام abusharha_dates', '✅ حساب أعمال — مربوط بصفحة فيسبوك وبـ Metricool'], ['📘 فيسبوك «أبوشرحة للتمور»', '✅ صفحة جديدة — مربوطة بـ Metricool'], ['🎵 تيك توك @abusharha.for.dates', '✅ حساب أعمال — مربوط بـ Metricool'], ['👻 سناب abusharha_dates', '✋ نشر يدوي'], ['📍 قوقل ماب (فرع الصفا 4.2⭐ · 167 تقييم)', '⏸️ مسجل على إيميل ثاني — ننتظر المسؤول']];
+var NR_TAGS = ['#تمور', '#تمور_جازان', '#جيزان', '#جازان', '#مكسرات', '#عطارة', '#أبوشرحة_للتمور', '#هدايا'];
+/* 📊 وضعنا في السوشيال — يستخدمه سند ونور والاجتماعات */
+function nrStatus(D0, td) { var N = D0.noor || {}, P = N.posts || [], K = N.cmts || [], d7 = sdAdd(td, -6), m0 = td.slice(0, 7), dn = P.filter(function (p) { return p.st === 'done'; }), last = dn.map(function (p) { return String(p.doneAt || p.day).slice(0, 10); }).sort().pop() || '';
+  return { accounts: NR_ACC.map(function (a) { return a[0] + ': ' + a[1]; }), postedLast7Days: dn.filter(function (p) { return p.day >= d7; }).length, postedThisMonth: dn.filter(function (p) { return p.day.slice(0, 7) === m0; }).length,
+    lastPosted: last || 'ما انسجل أي نشر في البرنامج للحين', daysSinceLastPost: last ? Math.round((sdParse(td) - sdParse(last)) / 864e5) : null, waitingApproval: P.filter(function (p) { return p.st === 'wait'; }).length, approvedNotPosted: P.filter(function (p) { return p.st === 'ok'; }).length,
+    next7: P.filter(function (p) { return p.day >= td && p.day <= sdAdd(td, 6) && p.st !== 'no'; }).map(function (p) { return p.day + ' ' + (NR_ST[p.st] || '') + ' ' + p.title; }), commentsWaiting: K.filter(function (k) { return k.st === 'new'; }).length, negativeWaiting: K.filter(function (k) { return k.st === 'new' && k.neg; }).length,
+    trendTags: (N.trend || {}).tags || [], fixedTags: NR_TAGS, views: 'المشاهدات والمتابعين ما توصل البرنامج للحين — تحتاج الربط المباشر مع ميتا' }; }
+/* 🔥 هاشتاقات الترند — من بحث قوقل كل 3 أيام */
+function nrTrend(D0, td, force) { var N = D0.noor = D0.noor || {}; if (!force && N.trend && N.trend.at && N.trend.at >= sdAdd(td, -2)) return N.trend;
+  var C = D0.aiCfg || {}, key = typeof __aiSecret_ === 'function' ? __aiSecret_('GEMINI') : ''; if (!C.on || !key || typeof __gemini_ !== 'function') return N.trend || null;
+  var pr = 'اليوم ' + td + '. ابحث عن الهاشتاقات الرائجة (الترند) هالأسبوع في السعودية على تيك توك وانستقرام وسناب وX، وخصوصاً جازان، والمناسبات والمواسم الجاية (رمضان، العيد، اليوم الوطني، الشتاء، موسم الرطب، العودة للمدارس…). اختر 10 إلى 15 هاشتاق تقدر تستخدمها محلات تمور ومكسرات وعطارة. تجنب أي هاشتاق سياسي أو ديني حساس أو فيه شخص أو ما يناسب محل أكل. أرجع سطر واحد فيه الهاشتاقات بس، تبدأ بـ# ومفصولة بمسافة، بدون أي شرح.';
+  try { var r = __gemini_(key, C.model || 'gemini-2.5-flash', { contents: [{ role: 'user', parts: [{ text: pr }] }], tools: [{ google_search: {} }] }); if (r.code !== 200) return N.trend || null;
+    var o = JSON.parse(r.text), tx = o.candidates[0].content.parts.filter(function (p) { return !p.thought; }).map(function (p) { return p.text || ''; }).join(' '), seen = {}, tags = (tx.match(/#[^\s#،,.]+/g) || []).filter(function (t0) { var k = t0.toLowerCase(); if (seen[k] || t0.length < 3) return false; seen[k] = 1; return true; }).slice(0, 15);
+    if (tags.length) { N.trend = { at: td, tags: tags }; var ym = td.slice(0, 7); C.use = C.use || {}; C.use[ym] = (C.use[ym] || 0) + 1; } } catch (e) { } return N.trend || null; }
 function nrFailT(f) { f = String(f || ''); return NR_FAIL[f] || (/^img4/.test(f) ? 'توليد الصور يحتاج تفعيل الفوترة في Google AI Studio (' + f.slice(3) + ')' : 'ما زبط (' + f + ')'); }
 function nrApi(op, x) { return api('noorOp', op, x || {}).then(function (r) { if (r && r.workers) { DB = r; } if (r && r.nrFail) toast('⚠️ ' + nrFailT(r.nrFail), true); return r; }); }
 function nrCtx() { var td = todayS(), c = { today: td }; try { c.events = mkEvents(td, 30).map(function (e) { return t('mkE_' + e.k) + ' ' + e.d; }); } catch (e) { }
@@ -12436,7 +12462,10 @@ function nrPostH(p, ro) { var d = p.day, wd = GD_WD[sdParse(d).getDay()];
   return h + '</div>'; }
 function noorH() {
   var N = DB.noor || {}, P = (N.posts || []), K = (N.cmts || []), td = todayS(), ro = sdRO(), C = DB.aiCfg || {}, h = '';
-  h += '<div class="card"><h3>🔗 الحسابات</h3><div class="nracc"><div class="ok">🎵 تيك توك<small>✅ مربوط في Metricool</small></div><div>📸 انستقرام<small>⚪ اربطه في Metricool</small></div><div>👻 سناب<small>✋ نشر يدوي</small></div><div>📍 قوقل ماب<small>⚪ اربطه</small></div></div><p class="hint">الحين: نور تجهز وأنت تعتمد وتنزّل بضغطتين. بعد الربط: تنزل لحالها وتجيب الأرقام والتعليقات.</p>' + (C.on ? '' : '<p class="mr2warn">⚠️ ' + esc(NR_FAIL.off) + '</p>') + '</div>';
+  var SS = nrStatus(DB, td), TRd = N.trend || {};
+  h += '<div class="card"><h3>📊 وضعنا في السوشيال</h3><div class="nracc">' + NR_ACC.map(function (a) { return '<div class="' + (/✅/.test(a[1]) ? 'ok' : '') + '">' + esc(a[0]) + '<small>' + esc(a[1]) + '</small></div>'; }).join('') + '</div>' +
+    '<div class="st nrst"><div><b>' + SS.postedLast7Days + '</b>نزل هالأسبوع</div><div><b>' + SS.postedThisMonth + '</b>نزل هالشهر</div><div><b>' + (SS.daysSinceLastPost === null ? '—' : SS.daysSinceLastPost) + '</b>يوم من آخر نشر</div></div>' + (SS.daysSinceLastPost === null || SS.daysSinceLastPost >= 2 ? '<p class="mr2warn">⚠️ الحسابات واقفة — خلّ نور تجهز الأسبوع واعتمد اليوم</p>' : '') +
+    '<p class="hint">🏷️ ثابتة: ' + esc(NR_TAGS.join(' ')) + '<br>🔥 ترند' + (TRd.at ? ' (' + esc(TRd.at.slice(5)) + ')' : '') + ': ' + (TRd.tags && TRd.tags.length ? esc(TRd.tags.join(' ')) : 'نور تجيبها من قوقل أول ما تجهز الأسبوع') + (ro ? '' : ' <a href="#" onclick="toast(\'🔥 …\');nrOp(\'trend\');return false">🔄 حدّث</a>') + '</p>' + (C.on ? '' : '<p class="mr2warn">⚠️ ' + esc(NR_FAIL.off) + '</p>') + '</div>';
   /* الأسبوع */
   var by = {}; P.forEach(function (p) { if (!by[p.day] || p.st !== 'no') by[p.day] = p; });
   h += '<div class="card"><h3>📅 خطة الأسبوع</h3><div class="nrcal">' + [0, 1, 2, 3, 4, 5, 6].map(function (i) { var d = sdAdd(td, i), p = by[d]; return '<div class="' + (p ? 's-' + p.st : '') + '"' + (p ? ' onclick="var e=$(\'nrp-' + p.id + '\');if(e)e.scrollIntoView({behavior:\'smooth\'})"' : '') + '>' + esc(GD_WD[sdParse(d).getDay()]) + '<br><small>' + esc(d.slice(8)) + '</small><br>' + (p ? NR_ST[p.st] : '📝') + '</div>'; }).join('') + '</div><p class="muted">✅ نزل · 🟢 معتمد جاهز · 🕐 ينتظرك · ❌ مرفوض · 📝 فاضي</p>' +
@@ -12491,7 +12520,8 @@ var V_SEED = [
   { key: 'claudeai', g: 'ai', name: 'Claude (المحادثة)', url: 'https://claude.ai', user: '؟', why: 'المطوّر والمساعد — نطوّر فيه البرنامج', paid: '' },
   { key: 'metricool', g: 'mkt', name: 'Metricool', url: 'https://metricool.com', user: 'abusharha.for.dates@gmail.com', why: 'جدولة ونشر المحتوى — تيك توك مربوط، وانستقرام وقوقل ماب نربطها', paid: 'مجاني' },
   { key: 'tiktok', g: 'mkt', name: 'تيك توك', url: 'https://www.tiktok.com/@abusharha.for.dates', user: '@abusharha.for.dates', why: 'حساب المحل (حساب أعمال)', paid: '' },
-  { key: 'insta', g: 'mkt', name: 'انستقرام', url: 'https://www.instagram.com/abusharha_dates', user: 'abusharha_dates', why: 'حساب المحل — يحتاج نرجع نربطه في Metricool بعد قفل الدخول', paid: '' },
+  { key: 'insta', g: 'mkt', name: 'انستقرام', url: 'https://www.instagram.com/abusharha_dates', user: 'abusharha_dates', why: 'حساب المحل — صار حساب أعمال ومربوط بصفحة فيسبوك وMetricool ✅', paid: '' },
+  { key: 'fbpage', g: 'mkt', name: 'فيسبوك — صفحة أبوشرحة للتمور', url: 'https://www.facebook.com', user: 'abusharha.for.dates@gmail.com (حساب أحمد علي)', why: 'صفحة المحل (سويناها 2026-11-29) — مربوطة بانستقرام وMetricool، ومنها نجيب تعليقات انستقرام', paid: 'مجاني' },
   { key: 'snap', g: 'mkt', name: 'سناب شات', url: 'https://www.snapchat.com/add/abusharha_dates', user: 'abusharha_dates', why: 'حساب المحل — النشر يدوي', paid: '' },
   { key: 'gbp', g: 'mkt', name: 'قوقل ماب — Google Business Profile', url: 'https://business.google.com', user: '؟', why: 'صفحات الفروع وتقييماتها — نتأكد إنها على إيميل المؤسسة', paid: 'مجاني' },
   { key: 'github', g: 'sys', name: 'GitHub', url: 'https://github.com/abusharha-dates', user: 'abusharha-dates', why: 'ترفع عليه index.html — رابط البرنامج: abusharha-dates.github.io/abusharha', paid: 'مجاني' },
@@ -12808,6 +12838,7 @@ function mtCtx(ai) {
     c.staff = st; c.inToday = safe(function () { return (DB.attendance || []).filter(function (a) { return String(a.date).slice(0, 10) === td && a.type === 'حضور'; }).map(function (a) { return a.name + ' ' + String(a.date).slice(11, 16); }); });
     c.advances = safe(function () { return st.map(function (n) { var r = 0; hrAdvState(DB, n).forEach(function (s0) { r += s0.rem; }); return r ? n + ' ' + Math.round(r) : ''; }).filter(Boolean); });
     c.docs = safe(function () { return sdDocAlerts(DB, td).map(function (a) { return a.t; }).slice(0, 15); }); c.leaves = (DB.hrLeave || []).filter(function (l) { return l.to >= td; }).map(function (l) { return l.name + ' ' + l.from + '→' + l.to; }); }
+  if (ai.indexOf('noor') > -1 || ai.indexOf('sanad') > -1) c.social = safe(function () { return nrStatus(DB, td); });
   if (ai.indexOf('sanad') > -1) c.sanad = safe(function () { var X = sanadState(DB, td); return { urgent: X.urgent.slice(0, 10).map(function (u) { return u.t; }), open: X.open.slice(0, 20).map(function (t0) { return t0.t + (t0.to ? ' ← ' + t0.to : ''); }) }; });
   return c;
 }
