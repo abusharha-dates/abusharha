@@ -5102,7 +5102,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 281, APP_DATE = '2026-11-29';
+var APP_BUILD = 282, APP_DATE = '2026-11-29';
 var MODE = (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
 var WTAG = '', MVT = 'إدخال', TF = 'pending', WLOC = '', CTV = {}, CTX = {}, USERS = [], LSEL = '';
@@ -7663,6 +7663,10 @@ var Demo = (function () {
         xAsk.forEach(function (k) { var X1 = ((CA.x || {})[k]) || {}, use = ((CA.xuse || {})[ymx] || {})[k] || 0, lim = X1.lim === undefined ? 300 : X1.lim; if (use >= lim) { lg(R, { by: 'sys', t: '⚠️ ' + AIK[k] + ' وصل الحد الشهري (' + lim + ')' }); return; }
           var px = 'أنت ' + AIK[k] + '، عضو مستقل في اجتماع إدارة مؤسسة أبوشرحة للتمور (جيزان، ' + [own].concat(R.who).join('، ') + '). أعطِ رأيك الصريح والمستقل — حتى لو يخالف المساعدين الثانيين — بلهجة سعودية مختصرة (6 أسطر بالكثير، بدون رموز ماركداون)، واعتمد على الأرقام هذي فقط: ' + String(JSON.stringify(x.ctx || {})).slice(0, 12000) + '\nالنقاش:\n' + hx + '\nآخر كلام: ' + txt;
           try { var rx = __xai_(k, __aiSecret_(k === 'gpt' ? 'OPENAI' : 'CLAUDE'), X1.model || (k === 'gpt' ? 'gpt-4o-mini' : 'claude-sonnet-5-5'), px, 1400); if (rx.out) { lg(R, { by: k, t: rx.out.slice(0, 3500) }); CA.xuse = CA.xuse || {}; CA.xuse[ymx] = CA.xuse[ymx] || {}; CA.xuse[ymx][k] = use + 1; } else lg(R, { by: 'sys', t: '⚠️ ' + AIK[k] + ' ما رد (' + rx.code + ')' }); } catch (e) { lg(R, { by: 'sys', t: '⚠️ ' + AIK[k] + ': ' + String(e.message || e).slice(0, 120) }); } }); };
+      /* ما ذكر أحد بالاسم ← يرد صاحب التخصص من موضوع الكلام، ولو ما وضح يرد سند (أو أول مساعد حاضر) */
+      if (!ask.length && !xAsk.length) { var TOP = { noor: /سوشيال|تواصل|محتو|منشور|ستوري|تيك|انستقرام|سناب|تصوير|صور|فيديو|مقطع|تسويق|إعلان|اعلان|هاشتاق|عروض/, amin: /مبيع|ربح|أرباح|مصروف|بنك|ديون|دين|سيولة|ضريب|رسوم|حساب/, fahd: /عامل|عمال|موظف|دوام|تأخير|راتب|رواتب|سلف|خصم|إقام|اقام|رخص|إجاز|اجاز/ };
+        Object.keys(TOP).forEach(function (k) { if (R.ai.indexOf(k) > -1 && TOP[k].test(nm0)) ask.push(k); });
+        if (!ask.length) { var d0 = R.ai.indexOf('sanad') > -1 ? 'sanad' : R.ai.filter(function (k) { return k !== 'claude' && k !== 'gpt'; })[0]; if (d0) ask = [d0]; } }
       if (!ask.length) { xRun(); save(); return out(R); }
       if (!CA.on || !key || typeof __gemini_ !== 'function') { xRun(); lg(R, { by: 'sys', t: '⚠️ المساعدين يحتاجون مفتاح Gemini مفعّل' }); save(); return out(R); }
       var ROLE = { sanad: 'سند: سكرتير منذر، يتابع المهام والمواعيد والعاجل', amin: 'أمين: المحاسب — المبيعات والأرباح والمصاريف والسيولة والديون والرسوم', fahd: 'فهد: الموارد البشرية — العمال والدوام والتأخير والسلف والخصومات والوثائق', noor: 'نور: التسويق — المبيعات والعروض والمنشورات', claude: 'Claude: رأي مستقل + مطوّر النظام (لا ترد باسمه)', gpt: 'ChatGPT: رأي مستقل (لا ترد باسمه)' };
