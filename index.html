@@ -5103,7 +5103,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 292, APP_DATE = '2026-12-01';
+var APP_BUILD = 293, APP_DATE = '2026-12-01';
 var MODE = (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
 var WTAG = '', MVT = 'إدخال', TF = 'pending', WLOC = '', CTV = {}, CTX = {}, USERS = [], LSEL = '';
@@ -6972,6 +6972,18 @@ var Demo = (function () {
       if (changes.length) aud(w.name, reverted ? 'تراجع عن تعديل مبيعات' : 'تعديل مبيعات', id + ' (أدخلها ' + rows[0].worker + '): ' + changes.join(' | ') + (reverted ? ' — رجعت للأرقام الأصلية' : '') + ' — السبب: ' + reason);
       save(); return allFor(w);
     },
+    /* ✏️ تصحيح اسم مستخدم: يتغير في كل سجلاته مع بعض (السجل القديم «audit» يظل زي ما هو) */
+    renameUser: function (tok, oldN, newN, reason) {
+      var w = wuser(tok); mgr(w); needP(w, 'users'); oldN = String(oldN || ''); newN = String(newN || '').trim().replace(/\s+/g, ' ');
+      var tw = D.workers.find(function (x) { return x.name === oldN; }); if (!tw) throw new Error('e_notfound'); if (newN.length < 2) throw new Error('e_username'); if (newN === oldN) return allFor(w);
+      if (D.workers.some(function (x) { return x !== tw && x.name.trim() === newN; })) throw new Error('e_userexists'); if (tw.main && !w.main && tw.name !== w.name) throw new Error('e_perm');
+      var n = 0, SKIP = { audit: 1, items: 1, suppliers: 1, supAlias: 1 }, KS = { supplier: 1, sup: 1, item: 1 };
+      var walk = function (o) { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) { if (o[i] === oldN) { o[i] = newN; n++; } else walk(o[i]); } return; }
+        Object.keys(o).forEach(function (k) { if (KS[k]) return; var v = o[k]; if (v === oldN) { o[k] = newN; n++; } else if (typeof v === 'object') walk(v); if (k === oldN && o[newN] === undefined) { o[newN] = o[k]; delete o[k]; n++; } }); };
+      Object.keys(D).forEach(function (k) { if (!SKIP[k]) walk(D[k]); });
+      tw.oldNames = (tw.oldNames || []).concat([{ n: oldN, at: now(), by: w.name }]); aud(w.name, '✏️ تصحيح اسم مستخدم', oldN + ' ← ' + newN + ' (' + n + ' سجل)' + (reason ? ' — ' + String(reason).slice(0, 200) : ''));
+      save(); var R0 = allFor(w); R0.renamed = n; return R0;
+    },
     saveUser: function (tok, u) {
       var w = wuser(tok); mgr(w); needP(w, 'users'); u = u || {};
       var name = String(u.name || '').trim(), role = allRoles(D.settings).indexOf(u.role) > -1 ? u.role : '';
@@ -7511,7 +7523,8 @@ var Demo = (function () {
       if (op === 'hrdoc' || op === 'hrdocNo' || op === 'hrdocW') {
         var ret = function (tx, bt) { var R0 = allFor(w); R0.sdText = tx; R0.sdBtns = bt || null; return R0; };
         if (!isO && !(S.cfg.fahdBy && S.cfg.fahdBy === w.name)) throw new Error('e_manager'); var P0 = S.pend.find(function (k) { return k.id === String(x.id || ''); }); if (!P0) throw new Error('e_reason');
-        if (op === 'hrdocW') return ret('👷 اختر العامل:', P0.all.slice(0, 8).map(function (n, i) { return [{ text: n, callback_data: 'H|' + P0.id + '|' + i }]; }));
+        /* العمال اللي انضافوا بعد ما وصلت الوثيقة يطلعون بعد */ if (op === 'hrdocW') { var ex0 = sdStaff(D).filter(function (n) { return P0.all.indexOf(n) < 0; }); if (ex0.length) { P0.all = P0.all.concat(ex0); save(); } }
+        if (op === 'hrdocW') return ret('👷 اختر العامل:', P0.all.slice(0, 40).map(function (n, i) { return [{ text: n, callback_data: 'H|' + P0.id + '|' + i }]; }));
         if (P0.st !== 'new') return ret(P0.st === 'saved' ? '✅ هذي محفوظة من قبل لـ ' + P0.to : '❌ هذي مرفوضة من قبل');
         if (op === 'hrdocNo' && P0.kind === 'cmd') return Demo.fahdOp(tok, 'no', { id: P0.id });
         if (op === 'hrdocNo') { P0.st = 'no'; P0.by = w.name; P0.done = tm; aud(w.name, 'سند: رفض وثيقة', P0.name || P0.name_en); save(); return ret('❌ تمام، ما حفظتها (باقية في السجل).'); }
@@ -10237,6 +10250,7 @@ function usrOpen(w) {
   $('usrFormT').textContent = w ? t('usrEditT', w.name) : t('usrAddT');
   usrRoleOpts();
   $('usrName').value = w ? w.name : ''; $('usrName').disabled = !!w;
+  if (!$('usrRen')) $('usrName').closest('label').insertAdjacentHTML('afterend', '<button type="button" id="usrRen" class="btn sm" style="align-self:end;height:auto;margin-bottom:6px" onclick="usrRename()">✏️ تصحيح الاسم</button>'); $('usrRen').hidden = !w;
   $('usrNo').value = w ? (w.uno || '') : ''; $('usrNo').placeholder = w ? '' : t('usrNoAuto'); $('usrNo').disabled = !!(w && w.main && w.name !== ME.name && !ME.main);
   $('usrRole').value = w ? w.role : 'عامل مستودع'; $('usrPass').value = ''; $('usrPass').placeholder = w ? t('usrPassKeep') : '';
   $('usrRO').checked = !!(w && w.readonly);
@@ -10255,6 +10269,8 @@ function usrRoleNew(prev) {
     run('addRole', [r, perms], t('roleAdded', r), function () { usrRoleOpts(); $('usrRole').value = r; usrPermBoxes(r, rolePerms(r, DB.settings)); usrRoleDelBtn(); });
   });
 }
+function usrRename() { var old = USR_EDIT; if (!old) return; ask({ title: '✏️ تصحيح الاسم', html: '<div class="ipay"><label>الاسم الصحيح<input id="urN" style="width:100%" value="' + esc(old) + '"></label><p class="hint">يتغير في كل سجلاته (الحضور، الفواتير، القفلات، الرواتب، الوثائق) مع بعض، والاسم القديم ينحفظ في السجل.</p></div>', ok: '💾 صحّح', collect: function () { var n0 = $('urN').value.trim(); return n0.length < 2 ? t('e_username') : n0 === old ? 'نفس الاسم' : n0; } })
+  .then(function (r) { if (r && r.v) run('renameUser', [old, r.v, ''], '✅ صار اسمه «' + r.v + '»', function () { USR_EDIT = r.v; usrEdit(r.v); }); }); }
 function usrEdit(name) { var w = DB.workers.find(function (x) { return x.name === name; }); if (w) usrOpen(w); }
 function usrSave() {
   var u = { isNew: !USR_EDIT, name: USR_EDIT || $('usrName').value.trim(), role: $('usrRole').value, pass: $('usrPass').value.trim(), readonly: $('usrRole').value === 'مدير' && $('usrRO').checked, uno: $('usrNo').value.trim(), enableLogin: !$('usrLoginL').hidden && $('usrLogin').checked,
@@ -13052,7 +13068,7 @@ function renderSanad() {
     h += '<button type="button" class="mtentry" onclick="MT.id=\'\';MT.list=null;MT.view=\'office\';show(\'meet\')">🏢 المكتب وغرفة الاجتماعات</button>';
     if (sdIsOwner()) h += '<button type="button" class="vgo" onclick="VT.st=null;show(\'vault\')">🔐 حساباتي</button>';
     var PD = (S.pend || []).filter(function (p) { return p.st === 'new'; });
-    if (PD.length) h += '<div class="card sdpend"><h3>🪪 تنتظر موافقتك (' + PD.length + ')</h3>' + (PD.filter(function (p) { return p.kind !== 'cmd' && p.exact; }).length >= 2 ? '<button type="button" class="primary" style="margin-bottom:8px" onclick="sdPendGo(\'all\',\'hrdocAll\')">✅ احفظ كل المتأكد منها (' + PD.filter(function (p) { return p.kind !== 'cmd' && p.exact; }).length + ')</button>' : '') + PD.map(function (p) { if (p.kind === 'cmd') return fdCmdCard(p); return '<div class="sdpcard"><div style="white-space:pre-line;font-size:14px;line-height:1.8">' + esc(sdPendText(DB, p)) + '</div>' + (p.img ? '<img src="' + esc(photoSrc(p.img)) + '" style="max-width:120px;border-radius:8px;margin-top:4px">' : '') + '<div class="qafix" style="margin-top:6px">' + (p.exact || p.some ? '<button type="button" class="btn sm on" onclick="sdPendGo(' + q(p.id) + ',\'hrdoc\',0)">✅ احفظ لـ ' + esc(p.all[0]) + '</button>' : '') + '<select onchange="if(this.value!==\'\')sdPendGo(' + q(p.id) + ',\'hrdoc\',this.value)"><option value="">👤 ' + (p.exact || p.some ? 'عامل ثاني' : 'اختر العامل') + '…</option>' + p.all.map(function (n, i) { return '<option value="' + i + '">' + esc(n) + '</option>'; }).join('') + '</select><button type="button" class="btn sm" onclick="sdPendGo(' + q(p.id) + ',\'hrdocNo\')">❌ لا</button></div></div>'; }).join('') + '</div>';
+    if (PD.length) h += '<div class="card sdpend"><h3>🪪 تنتظر موافقتك (' + PD.length + ')</h3>' + (PD.filter(function (p) { return p.kind !== 'cmd' && p.exact; }).length >= 2 ? '<button type="button" class="primary" style="margin-bottom:8px" onclick="sdPendGo(\'all\',\'hrdocAll\')">✅ احفظ كل المتأكد منها (' + PD.filter(function (p) { return p.kind !== 'cmd' && p.exact; }).length + ')</button>' : '') + PD.map(function (p) { if (p.kind === 'cmd') return fdCmdCard(p); return '<div class="sdpcard"><div style="white-space:pre-line;font-size:14px;line-height:1.8">' + esc(sdPendText(DB, p)) + '</div>' + (p.img ? '<img src="' + esc(photoSrc(p.img)) + '" style="max-width:120px;border-radius:8px;margin-top:4px">' : '') + '<div class="qafix" style="margin-top:6px">' + (p.exact || p.some ? '<button type="button" class="btn sm on" onclick="sdPendGo(' + q(p.id) + ',\'hrdoc\',0)">✅ احفظ لـ ' + esc(p.all[0]) + '</button>' : '') + '<select onchange="if(this.value!==\'\')sdPendGo(' + q(p.id) + ',\'hrdoc\',this.value)"><option value="">👤 ' + (p.exact || p.some ? 'عامل ثاني' : 'اختر العامل') + '…</option>' + p.all.concat(sdStaff(DB).filter(function (n) { return p.all.indexOf(n) < 0; })).filter(function (n) { return (DB.workers || []).some(function (k) { return k.name === n; }); }).map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('') + '</select><button type="button" class="btn sm" onclick="sdPendGo(' + q(p.id) + ',\'hrdocNo\')">❌ لا</button></div></div>'; }).join('') + '</div>';
     h += '<div class="card"><h3>🔴 ' + esc(t('sdUrgent')) + ' (' + X.urgent.length + ')</h3>' + (X.urgent.length ? X.urgent.map(function (u) { var m = sanadWho(u.who); return '<div class="sdrow"><span>' + esc(u.t) + (m ? ' <small class="sdwho">' + m.ic + ' ' + esc(m.n) + '</small>' : '') + '</span>' + (u.kind === 'task' ? '<button type="button" class="ghost sm" onclick="sdDone(\'' + u.id + '\')">✅</button>' : u.kind === 'date' && String(u.id).indexOf('hr|') !== 0 ? '<button type="button" class="ghost sm" onclick="sdDateDone(\'' + u.id + '\')">✅</button>' : '') + '</div>'; }).join('') : '<p class="muted">👌 ' + esc(t('sdNoUrg')) + '</p>') + '</div>';
     var pl = X.plan.filter(function (x0) { return x0.pr !== 'hi'; });
     h += '<div class="card"><h3>📋 ' + esc(t('sdPlan')) + '</h3>' + (pl.length ? pl.slice(0, 8).map(sdTaskRow).join('') : '<p class="muted">' + esc(t('sdNoPlan')) + '</p>') + '<button type="button" class="btn sm" onclick="sdAddTask()">➕ ' + esc(t('sdAddTask')) + '</button>' + (X.doneToday.length ? '<p class="muted" style="margin-top:6px">✅ ' + esc(t('sdDoneN', X.doneToday.length)) + '</p>' : '') + '</div>';
@@ -13131,7 +13147,7 @@ function sdGo(spoken) { var q0 = ($('sdIn').value || '').trim(); if ((!q0 && !SD
   var med = SD.media.slice(); SD.media = [];
   api('sanadAsk', { text: q0, media: med, via: 'app', prev: SD.prev || '' }).then(function (r) { SD.busy = false; SD.prev = q0; SD.reply = '<div class="qaq"><b>🗣️ ' + esc(q0 || '📸') + '</b></div><div class="mkbox">' + esc(r.reply || '').replace(/\n/g, '<br>') + (r.done && r.done.length ? '<hr>' + r.done.map(esc).join('<br>') : '') + (r.go === 'noor' ? '<p><button type="button" class="primary" onclick="MK.tab=\'noor\';show(\'mkt\')">📣 افتح نور واعتمد</button></p>' : '') + '</div><button type="button" class="ghost sm" onclick="sdSpeak(' + esc(q(r.reply || '')) + ')">🔊</button>';
     refresh(true).then(function () { renderSanad(); if (spoken) sdSpeak(r.reply || ''); }); }).catch(function (e) { SD.busy = false; $('sdRep').innerHTML = '<p class="mr2warn">⚠️ ' + esc(tErr(e)) + '</p>'; }); }
-function sdPendGo(id, op, i) { api('sanadOp', op, { id: id, i: Number(i) || 0 }).then(function (d) { setDB(d); afterData(); if (d && d.sdText) toast(d.sdText.split('\n')[0]); renderSanad(); }).catch(function (e) { toast('⚠️ ' + tErr(e), true); }); }
+function sdPendGo(id, op, i) { api('sanadOp', op, /^\d+$/.test(String(i === undefined ? 0 : i)) ? { id: id, i: Number(i) || 0 } : { id: id, name: String(i) }).then(function (d) { setDB(d); afterData(); if (d && d.sdText) toast(d.sdText.split('\n')[0]); renderSanad(); }).catch(function (e) { toast('⚠️ ' + tErr(e), true); }); }
 /* ===================== 🏛️ غرفة الاجتماعات ===================== */
 var MT = { list: null, id: '', room: null, tab: 'talk', poll: null, busy: false, rec: null, newAi: ['sanad', 'amin', 'claude', 'gpt'], newWho: null };
 var MT_AI = { gpt: { n: 'ChatGPT', c: '#10a37f', suit: '#1f2b26', tie: '#10a37f', skin: '#d8a477', hair: 'short', beard: 'short' }, claude: { n: 'Claude', c: '#d97757', suit: '#3b2a22', tie: '#d97757', skin: '#e2b48a', hair: 'side', beard: 'none' }, sanad: { n: 'سند', c: '#e0b440', suit: '#2f3b52', tie: '#c8962e', skin: '#c99060', hair: 'side', beard: 'none' }, amin: { n: 'أمين', c: '#4aa3ff', suit: '#1e2f4a', tie: '#234f8e', skin: '#d6a173', hair: 'short', beard: 'goatee' }, fahd: { n: 'فهد', c: '#3ddc84', suit: '#24323a', tie: '#2f7a4a', skin: '#c8915f', hair: 'side', beard: 'short' }, noor: { n: 'نور', c: '#ff7ab8', suit: '#3a2433', tie: '#a0306a', skin: '#d8a477', hair: 'top', beard: 'none' } };
