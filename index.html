@@ -5103,7 +5103,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 298, APP_DATE = '2026-12-01';
+var APP_BUILD = 300, APP_DATE = '2026-12-01';
 var MODE = (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
 var WTAG = '', MVT = 'إدخال', TF = 'pending', WLOC = '', CTV = {}, CTX = {}, USERS = [], LSEL = '';
@@ -5284,7 +5284,7 @@ function call0(fn, args) {
       var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej);
       r[fn].apply(r, args);
     } else if (MODE === 'api') {
-      netFetch(JSON.stringify({ fn: fn, args: args || [], h: DHASH }), NET_RETRY[fn] || (fn in NONCE_FN ? 3 : 1), fn === 'attend' ? 20000 : fn === 'meetOp' ? 120000 : 30000)
+      netFetch(JSON.stringify({ fn: fn, args: args || [], h: DHASH }), NET_RETRY[fn] || (fn in NONCE_FN ? 3 : 1), fn === 'attend' ? 20000 : /^(meetOp|sanadAsk|sanadUp|noorOp|fahdOp|mktGen|aiAsk|storeOp|entOp|guardOp|approveInvoice)$/.test(fn) ? 150000 : 30000)
         .then(function (j) { if (j && j.ok) { try { deltaMerge(j); } catch (e) { DHASH = {}; DRAW = {}; } res(j.r); } else rej(new Error(j && j.error ? j.error : 'e_server')); })
         .catch(function (e) { rej(new Error(navigator.onLine === false ? t('e_offline') : t('e_net'))); });
     } else {
@@ -7683,6 +7683,8 @@ var Demo = (function () {
         (x.prev ? 'كلامه السابق: ' + String(x.prev).slice(0, 300) + '\n' : '') + 'كلام منذر الحين: ' + (txt || (hasAudio ? '(رسالة صوتية مرفقة)' : '(صورة مرفقة)'));
       var parts = [{ text: pr }]; media.forEach(function (m) { if (m && m.b64 && /^(audio|image)\/|application\/pdf/.test(m.mime)) parts.push({ inlineData: { mimeType: m.mime, data: m.b64 } }); });
       /* محاولات: الموديل المختار ← gemini-2.5-flash (مرتين) — وقراءة مرنة للرد. ولو فشل نقول السبب بوضوح بدل ما نكرر الملخص */
+      /* ⚡ «سلمان سوّ كذا» / «ريم …»: أمر مباشر لعضو الفريق — بدون ذكاء ولا انتظار */
+      var pfx = !media.length && !hasAudio ? sdTeamPfx(txt) : ''; if (pfx && txt.length > 8) { act([{ type: 'task_add', t: txt.replace(/^(سلمان|ريم|نور|فهد|أمين|امين|راشد)[،,:\s]+/, ''), owner: pfx, pr: /عاجل|ضروري/.test(txt) ? 'hi' : 'n' }]); save(); return { reply: '📋 تم — حوّلتها لـ ' + sanadWho(pfx).n + '، وتقدر تتابعها في «📍 الطلبات».', done: done }; }
       var j = null, why = '', body = { contents: [{ role: 'user', parts: parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.4, maxOutputTokens: 8192 } };
       [C.model || 'gemini-2.5-flash', 'gemini-2.5-flash', 'gemini-2.5-flash'].filter(function (m, i, a) { return i === 2 || a.indexOf(m) === i; }).some(function (m) { var r; try { r = __gemini_(key, m, body); } catch (e) { why = 'net'; return false; }
         if (r.code !== 200) { why = String(r.code); return r.code === 401 || r.code === 403; }
@@ -7690,6 +7692,8 @@ var Demo = (function () {
         var t1 = tx.replace(/^```(json)?|```$/g, '').trim(); try { j = JSON.parse(t1); } catch (e) { try { j = JSON.parse(t1.slice(t1.indexOf('{'), t1.lastIndexOf('}') + 1)); } catch (e2) { j = null; } }
         if (!j || typeof j !== 'object') { var mm = t1.match(/"reply"\s*:\s*"((?:[^"\\]|\\.)*)/); j = { reply: mm ? mm[1].replace(/\\n/g, '\n').replace(/\\"/g, '"') : t1.replace(/[{}\[\]"]/g, ' ').slice(0, 1500), actions: [] }; }
         return true; });
+      /* Gemini مشغول: الأمر المكتوب ما يضيع — ينحفظ طلب ويروح للمختص */
+      if (!j && txt && !hasAudio && !media.length && txt.length > 6) { var ow1 = sdTeamPfx(txt) || sdRoute(txt); act([{ type: 'task_add', t: txt.replace(/^(سلمان|ريم|نور|فهد|أمين|امين|راشد)[،,:\s]+/, ''), owner: ow1, pr: /عاجل|ضروري/.test(txt) ? 'hi' : 'n' }]); save(); return { reply: '📋 سجّلتها طلب وحوّلتها لـ ' + (((sanadWho(ow1) || {}).n) || 'منذر') + ' — تابعها في «📍 الطلبات».' + (/^5|429/.test(why) ? '\n(Gemini كان مشغول، فما حللتها بالذكاء)' : ''), done: done }; }
       if (!j) return { reply: (hasAudio ? '🎙️ وصلني صوتك بس ما قدرت أحلله' : '⚠️ ما قدرت أرد') + (why === '429' ? ' — وصلنا حد Gemini، جرّب بعد دقيقة.' : /^5/.test(why) ? ' — خادم Gemini مشغول، أعد الإرسال بعد شوي.' : why === 'net' ? ' — ما فيه اتصال.' : ' — أعد الإرسال' + (hasAudio ? ' أو اكتبها.' : '.')) + ' (' + why + ')', done: done };
       if (hasAudio && j.heard) j.reply = '🎙️ سمعتك تقول: «' + String(j.heard).slice(0, 300) + '»\n\n' + String(j.reply || '');
       act(j.actions); var ym = td.slice(0, 7); C.use = C.use || {}; C.use[ym] = (C.use[ym] || 0) + 1; save();
@@ -12956,6 +12960,7 @@ var SANAD_TEAM = [
   { k: 'salem', n: 'سالم', r: 'ديجيتال برو', ic: '🔗' }, { k: 'rashed', n: 'راشد', r: 'المطوّر', ic: '🛠️' }, { k: 'reem', n: 'ريم', r: 'صانعة المحتوى', ic: '🎬' },
   { k: 'salman', n: 'سلمان', r: 'المتجر الإلكتروني', ic: '🛍️' }, { k: 'haris', n: 'الحارس', r: 'الأمان', ic: '🛡️' }];
 function sdUKey(a) { var s0 = String(a || '').replace(/[0-9٠-٩,.%]+/g, '#').slice(0, 60), h = 0; for (var i = 0; i < s0.length; i++) h = (h * 31 + s0.charCodeAt(i)) | 0; return 'U' + (h >>> 0).toString(36); }
+function sdTeamPfx(txt) { var m0 = String(txt || '').trim().match(/^(سلمان|ريم|نور|فهد|أمين|امين|راشد)[،,:\s]/); return m0 ? { 'سلمان': 'salman', 'ريم': 'reem', 'نور': 'noor', 'فهد': 'fahd', 'أمين': 'amin', 'امين': 'amin', 'راشد': 'rashed' }[m0[1]] : ''; }
 /* 🔀 سند يختار المختص من نص الطلب */
 function sdRoute(txt) { var t0 = String(txt || '');
   if (/سلة|سله|متجر|هنقر|جاهز|كيتا|توصيل الطلبات|منتج.*(أونلاين|اونلاين)/.test(t0)) return 'salman';
