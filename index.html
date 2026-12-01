@@ -5103,7 +5103,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 289, APP_DATE = '2026-11-30';
+var APP_BUILD = 291, APP_DATE = '2026-12-01';
 var MODE = (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
 var WTAG = '', MVT = 'إدخال', TF = 'pending', WLOC = '', CTV = {}, CTX = {}, USERS = [], LSEL = '';
@@ -7517,6 +7517,7 @@ var Demo = (function () {
         if (op === 'hrdocNo') { P0.st = 'no'; P0.by = w.name; P0.done = tm; aud(w.name, 'سند: رفض وثيقة', P0.name || P0.name_en); save(); return ret('❌ تمام، ما حفظتها (باقية في السجل).'); }
         var nm = x.name ? String(x.name) : P0.all[Number(x.i) || 0]; if (!nm || !D.workers.some(function (k) { return k.name === nm; })) throw new Error('e_hrname');
         D.hrEmp = D.hrEmp || []; D.hrDocs = D.hrDocs || []; var E0 = D.hrEmp.find(function (k) { return k.name === nm; }); if (!E0) { E0 = { name: nm }; D.hrEmp.push(E0); }
+        /* 🧠 يتذكر اسمه في الوثيقة (عربي/إنجليزي) عشان المرة الجاية يعرفه لحاله */ [P0.name, P0.name_en].forEach(function (a0) { a0 = String(a0 || '').trim(); if (a0 && a0 !== nm) { E0.aka = E0.aka || []; if (E0.aka.indexOf(a0) < 0) E0.aka.push(a0.slice(0, 80)); } });
         var old = {}, ch = []; if (P0.idNo && !E0.idNo) P0.f.idNo = P0.idNo; else if (P0.idNo && String(E0.idNo).replace(/\D/g, '') !== P0.idNo) P0.f.idNo = P0.idNo;
         Object.keys(P0.f).forEach(function (k) { if (String(E0[k] || '') !== String(P0.f[k])) { old[k] = E0[k] || ''; var tv = function (v) { return k === 'travel' ? (v === 'out' ? 'خارج المملكة' : v === 'in' ? 'داخل المملكة' : v) : v; }; ch.push(SD_DOCF[k] + ': «' + tv(E0[k] || '') + '» ← «' + tv(P0.f[k]) + '»'); E0[k] = P0.f[k]; } });
         if (ch.length) { E0.docHist = E0.docHist || []; E0.docHist.push({ at: tm, by: w.name, src: 'سند', old: old }); }
@@ -7579,7 +7580,7 @@ var Demo = (function () {
     /* 🗣️ كلام سند: نص/صوت/صورة ← يفهم (Gemini) وينفّذ (يضيف مهمة/فكرة/موعد، يسكّر مهمة، يطلب من سالم) ويرد */
     sanadAsk: function (tok, x) {
       var w = wuser(tok); mgr(w); x = x || {}; var S = sanadCfg(D); if (S.cfg.owner && S.cfg.owner !== w.name) throw new Error('e_manager'); var td = now().slice(0, 10), txt = String(x.text || '').trim().slice(0, 2000), media = Array.isArray(x.media) ? x.media.slice(0, 8) : [], pend = [], imgU = {}; var goNoor = 0, noorQ = 0;
-      var hasAudio = media.some(function (m) { return /^audio/.test(m.mime); }), done = [];
+      var hasAudio = media.some(function (m) { return /^audio/.test(m.mime); }), done = [], sdLost = 0;
       var C = D.aiCfg || {}, key = typeof __aiSecret_ === 'function' ? __aiSecret_('GEMINI') : (store(KEY + '-sec-gemini') || '');
       var act = function (A) {
         (A || []).slice(0, 8).forEach(function (a) { try {
@@ -7589,14 +7590,19 @@ var Demo = (function () {
           else if (a.type === 'idea_add') { Demo.sanadOp(tok, 'idea', { title: a.title, text: a.text, owner: a.owner }); done.push('💡 ' + a.title); }
           else if (a.type === 'date_add') { Demo.sanadOp(tok, 'date', { kind: a.kind, title: a.title, who: a.who, d: a.d, amt: a.amt, note: a.note, src: media.length ? 'photo' : 'chat' }); done.push('📅 ' + a.title + ' ' + (a.who || '') + ' ' + a.d); }
           else if (a.type === 'hr_doc') { /* 🪪 وثيقة عامل: ما تنحفظ إلا بموافقة منذر */
-            var f0 = {}; Object.keys(SD_DOCF).forEach(function (k) { var v = String((a.f || {})[k] || a[k] || '').trim(); if (!v) return; if (/Exp$/.test(k) && !/^\d{4}-\d\d-\d\d$/.test(v)) return; if (k === 'travel') v = /out|خارج/.test(v) ? 'out' : 'in'; f0[k] = v.slice(0, 40); });
-            if (!Object.keys(f0).length) return; var mi = Number(a.img) || 0, url = '';
+            var f0 = {}; Object.keys(SD_DOCF).forEach(function (k) { var v = String((a.f || {})[k] || a[k] || '').trim(); if (!v) return; if (/Exp$/.test(k)) { v = sdDt(v); if (!v) return; } if (k === 'travel') v = /out|خارج/.test(v) ? 'out' : 'in'; f0[k] = v.slice(0, 40); });
+            var mi = Number(a.img) || 0, url = '';
+            /* ما نرمي الوثيقة لو ما قرينا تواريخها: نحفظ صورتها على الأقل وتطلع لك تختار العامل */
+            if (!Object.keys(f0).length && !(media[mi] && (a.name || a.name_en || a.idNo))) { sdLost = (sdLost || 0) + 1; return; }
             if (media[mi] && /^image|pdf/.test(media[mi].mime)) { if (imgU[mi] === undefined) { try { imgU[mi] = typeof __saveBlob_ === 'function' ? __saveBlob_(media[mi].b64, media[mi].mime, 'وثيقة-' + (a.name_en || a.name || '') + '.jpg').id : ''; } catch (e) { imgU[mi] = ''; } } url = imgU[mi]; }
             var M0 = sdMatch(D, a), p = { id: 'P' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), at: now(), name: String(a.name || '').slice(0, 80), name_en: String(a.name_en || '').slice(0, 80), idNo: String(a.idNo || '').replace(/\D/g, '').slice(0, 12), kind: String(a.kind || '').slice(0, 30), f: f0, img: url, exact: M0.exact, some: M0.some || 0, all: M0.all, st: 'new' };
             if (!p.all.length) return; S.pend.push(p);
             /* متأكد من العامل (الاسم أو رقم الإقامة) ← فهد يحفظها على طول، وأي شك ← تنتظر موافقتك */
             if (p.exact) { try { Demo.sanadOp(tok, 'hrdoc', { id: p.id, i: 0 }); done.push('✅ فهد حفظ وثيقة ' + p.all[0] + ' (' + Object.keys(p.f).map(function (k) { return SD_DOCF[k]; }).join('، ') + ')'); return; } catch (e) { } }
             pend.push(p); done.push('🤔 ' + (p.name || p.name_en) + ' — ما تأكدت مين، اختر العامل'); }
+          else if (a.type === 'hr_assign') { /* 👷 «هذي وثيقة فلان» — يختار العامل بنفسه */ var wk = String(a.worker || '').trim(), pid = String(a.id || ''), PP = S.pend.filter(function (p) { return p.st === 'new' && (!pid || p.id === pid); });
+            if (!pid && PP.length > 1) PP = PP.slice(-1); if (!PP.length) { done.push('⚠️ ما فيه وثيقة تنتظر'); return; } if (!D.workers.some(function (k) { return k.name === wk; })) { done.push('⚠️ ما لقيت عامل اسمه «' + wk + '» في النظام'); return; }
+            PP.forEach(function (p) { try { var RS = Demo.sanadOp(tok, 'hrdoc', { id: p.id, name: wk }); done.push((RS.sdText || '✅').split('\n')[0]); } catch (eA) { done.push('⚠️ ' + eA.message); } }); }
           else if (a.type === 'hr_save_all') { var RA = Demo.sanadOp(tok, 'hrdocAll', {}); done.push(RA.sdText || '👍'); }
           else if (a.type === 'fahd') { var FR = Demo.fahdOp(tok, 'ask', { text: a.text || txt, media: media }); if (FR.fahd) { (FR.fahd.cards || []).forEach(function (c) { if (c.bad) done.push(c.bad); else { pend.push({ id: c.id, _text: c.text, _btns: c.buttons }); done.push('👷 ' + c.text.split('\n')[0]); } }); if (FR.fahd.reply) done.push('👷 فهد: ' + FR.fahd.reply); } }
           else if (a.type === 'noor') { /* 📣 سند يكلف نور: تجهز المحتوى بالصور وتعرضه للاعتماد */
@@ -7623,6 +7629,7 @@ var Demo = (function () {
         team: SANAD_TEAM.map(function (m) { return m.k + '=' + m.n + ' (' + m.r + ')'; }),
         people: D.workers.filter(function (k) { return k.role === MANAGER_ROLE && k.active !== 'موقوف' && k.name !== w.name; }).map(function (k) { return k.name; }),
         staff: sdStaff(D),
+        docsWaiting: S.pend.filter(function (p) { return p.st === 'new' && !p.kind; }).slice(-12).map(function (p) { return { id: p.id, name: p.name, name_en: p.name_en, idNo: p.idNo }; }),
         inbox: S.inbox.filter(function (r) { return r.st === 'new'; }).map(function (r) { return r.from + ': ' + String(r.text).slice(0, 120); }),
         social: (function () { try { return nrStatus(D, td); } catch (e) { return null; } })()
       };
@@ -7631,7 +7638,7 @@ var Demo = (function () {
         'وضع النظام الحين (JSON): ' + JSON.stringify(st) + '\n' +
         'لو فيه صورة وثيقة عامل (إقامة، صفحة العامل في أبشر أعمال، قائمة رخص العمل في قوى، جواز، تأمين طبي، رخصة قيادة): لكل عامل في الصورة أضف hr_doc: name بالعربي كما في الوثيقة، name_en بالإنجليزي لو موجود، idNo رقم الإقامة، match = اسم العامل من staff لو متأكد إنه هو (الأسماء ممكن تختلف بالتهجئة: MD FAYSHAL = فيصل، مد = محمد)، cands = أقرب 3 من staff، img = رقم الصورة (يبدأ من 0)، و f فيها التواريخ بالميلادي YYYY-MM-DD (استخدم الميلادي المكتوب، ولا تحوّل من الهجري إلا لو ما فيه ميلادي): idExp انتهاء الإقامة، wpExp انتهاء رخصة العمل، passNo رقم الجواز، passExp انتهاء الجواز، insExp انتهاء التأمين الطبي، dlExp انتهاء رخصة القيادة، erExp انتهاء الخروج والعودة، travel = in أو out (حالة السفر). التاريخ المكتوب DD/MM/YYYY. لا تحط حقل ما شفته.\n' +
         'لو الوثيقة مو لعامل (مخالفة، فاتورة حكومية، رخصة محل…): استخرج العنوان والاسم والتاريخ بالميلادي والمبلغ وأضفها date_add.\n' +
-        'لو قال «أرسلها لفهد/احفظها في ملفاتهم/دخّل بيانات العمال» وهي وثائق عمال: هذا هو hr_doc نفسه — فهد يحفظ المتأكد منه فوراً. ولو طلب كذا بدون صور: أضف {"type":"hr_save_all"} لحفظ الوثائق المعلقة، وقل له لو فيه وثائق ما وصلتك يرسل صورها. لا تقول إنك سويت شي ما سويته ولا تسجلها مهمة.\n' +
+        'لو قال «أرسلها لفهد/احفظها في ملفاتهم/دخّل بيانات العمال» وهي وثائق عمال: هذا هو hr_doc نفسه — فهد يحفظ المتأكد منه فوراً. ولو قال إن وثيقة من docsWaiting هي لعامل معيّن («هذي لفلان»، «حق فلان»، «Unknown هو عابد»): أضف {"type":"hr_assign","id":"رقم الوثيقة من docsWaiting (أو فاضي = آخر وحدة)","worker":"الاسم بالضبط من staff"}. ولو طلب كذا بدون صور: أضف {"type":"hr_save_all"} لحفظ الوثائق المعلقة، وقل له لو فيه وثائق ما وصلتك يرسل صورها. لا تقول إنك سويت شي ما سويته ولا تسجلها مهمة.\n' +
         'لو أمر موارد بشرية (خصم، سلفة، إجازة، دوام، تأخير، غياب، راتب، اعتماد الرواتب) أو سؤال عنها: أضف {"type":"fahd","text":"الأمر بكلامه"} وفهد يجهزه للموافقة.\n' +
         'لو قال فكرة: سجّلها idea_add بعنوان قصير واضح، واكتب في text تحليل مختصر (الفايدة، التكلفة التقريبية، الخطوات) وحدد owner المناسب.\n' +
         'لو طلب محتوى أو منشورات أو استوري أو تصاميم أو صور للسوشيال أو «خلّ نور…»: أضف {"type":"noor","days":7,"day":"YYYY-MM-DD لو يوم محدد","note":"طلبه بكلامه"} — نور تجهزها بالصور وتعرضها عليه للاعتماد فوراً. لا تسجلها مهمة ولا تقول «بكلم نور»، نفّذ. ولو سأل عن وضع السوشيال جاوب من social.\n' +
@@ -7650,6 +7657,7 @@ var Demo = (function () {
       if (!j) return { reply: (hasAudio ? '🎙️ وصلني صوتك بس ما قدرت أحلله' : '⚠️ ما قدرت أرد') + (why === '429' ? ' — وصلنا حد Gemini، جرّب بعد دقيقة.' : /^5/.test(why) ? ' — خادم Gemini مشغول، أعد الإرسال بعد شوي.' : why === 'net' ? ' — ما فيه اتصال.' : ' — أعد الإرسال' + (hasAudio ? ' أو اكتبها.' : '.')) + ' (' + why + ')', done: done };
       if (hasAudio && j.heard) j.reply = '🎙️ سمعتك تقول: «' + String(j.heard).slice(0, 300) + '»\n\n' + String(j.reply || '');
       act(j.actions); var ym = td.slice(0, 7); C.use = C.use || {}; C.use[ym] = (C.use[ym] || 0) + 1; save();
+      if (sdLost) done.push('⚠️ ' + sdLost + ' وثيقة ما قدرت أقرا اسمها ولا تواريخها — أرسل صورتها أوضح (قريبة وبدون انعكاس)');
       return { reply: String(j.reply || '👍').slice(0, 3500), done: done, voice: hasAudio || /صوت|اسمع/.test(txt), go: goNoor ? 'noor' : '', noorQ: noorQ, pend: (function (L) { var nd = pend.filter(function (p) { return !p._text && p.exact; }).length; if (nd >= 2) L.push({ id: 'all', text: '📦 فيه ' + nd + ' وثيقة متأكد من أصحابها — أحفظها كلها مرة وحدة؟', buttons: [[{ text: '✅ احفظ الكل', callback_data: 'A|all' }]] }); return L; })(pend.map(function (p) { return p._text ? { id: p.id, text: p._text, buttons: p._btns, photo: p._photo || '' } : Object.assign({}, p, { text: sdPendText(D, p), buttons: sdPendBtns(p) }); })) };
     },
 
@@ -7795,7 +7803,7 @@ var Demo = (function () {
         if (!a) return;
         if (a.type === 'cmd' && OPS.indexOf(a.op) > -1) { var ar = a.args || {}; if (a.op !== 'post' && staff.indexOf(String(ar.name || '')) < 0) { out.push({ bad: '⚠️ ما عرفت العامل «' + (ar.name || '') + '» — اكتب اسمه مثل ما هو في النظام' }); return; }
           var P1 = { id: 'F' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), kind: 'cmd', at: tm, by: w.name, op: a.op, args: ar, say: String(a.say || a.op).slice(0, 300), st: 'new' }; S.pend.push(P1); out.push(P1); }
-        else if (a.type === 'hr_doc') { var f0 = {}; Object.keys(SD_DOCF).forEach(function (k) { var v = String((a.f || {})[k] || '').trim(); if (!v) return; if (/Exp$/.test(k) && !/^\d{4}-\d\d-\d\d$/.test(v)) return; if (k === 'travel') v = /out|خارج/.test(v) ? 'out' : 'in'; f0[k] = v.slice(0, 40); }); if (!Object.keys(f0).length) return;
+        else if (a.type === 'hr_doc') { var f0 = {}; Object.keys(SD_DOCF).forEach(function (k) { var v = String((a.f || {})[k] || '').trim(); if (!v) return; if (/Exp$/.test(k)) { v = sdDt(v); if (!v) return; } if (k === 'travel') v = /out|خارج/.test(v) ? 'out' : 'in'; f0[k] = v.slice(0, 40); }); if (!Object.keys(f0).length && !(media[Number(a.img) || 0] && (a.name || a.name_en || a.idNo))) return;
           var mi = Number(a.img) || 0, url = ''; if (media[mi] && /^image|pdf/.test(media[mi].mime)) { if (imgU[mi] === undefined) { try { imgU[mi] = typeof __saveBlob_ === 'function' ? __saveBlob_(media[mi].b64, media[mi].mime, 'وثيقة.jpg').id : ''; } catch (e) { imgU[mi] = ''; } } url = imgU[mi]; }
           var M0 = sdMatch(D, a), P2 = { id: 'P' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), at: tm, by: w.name, name: String(a.name || '').slice(0, 80), name_en: String(a.name_en || '').slice(0, 80), idNo: String(a.idNo || '').replace(/\D/g, '').slice(0, 12), f: f0, img: url, exact: M0.exact, some: M0.some || 0, all: M0.all, st: 'new' }; if (P2.all.length) { S.pend.push(P2); out.push(P2); } }
       });
@@ -12808,9 +12816,18 @@ function sdNm(s) { return String(s || '').toLowerCase().replace(/[\u064B-\u0652\
 function sdLev(a, b) { var m = a.length, n = b.length, d = [], i, j; for (i = 0; i <= m; i++) d[i] = [i]; for (j = 0; j <= n; j++) d[0][j] = j; for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
 function sdStaff(D0) { var o = {}; (D0.workers || []).forEach(function (k) { if (k.active !== 'موقوف' && k.role !== MANAGER_ROLE) o[k.name] = 1; }); (D0.hrEmp || []).forEach(function (e) { if ((D0.workers || []).some(function (k) { return k.name === e.name; })) o[e.name] = 1; }); return Object.keys(o); }
 /* مين العامل؟ رقم الإقامة أول، بعدين اقتراح Gemini، بعدين تشابه الأسماء */
+/* 📅 تاريخ الوثيقة بأي شكل (2027/03/15 · 15-03-2027 · هجري 1448/09/02 · أرقام عربية) ← YYYY-MM-DD ميلادي */
+function sdDt(v0) {
+  var v = String(v0 || '').trim().replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }), m, y, mo, d;
+  if ((m = v.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) { y = +m[1]; mo = +m[2]; d = +m[3]; } else if ((m = v.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/))) { d = +m[1]; mo = +m[2]; y = +m[3]; } else return '';
+  if (y >= 1400 && y < 1600) { var jd = Math.floor((11 * y + 3) / 30) + 354 * y + 30 * mo - Math.floor((mo - 1) / 2) + d + 1948440 - 385, l = jd + 68569, n = Math.floor(4 * l / 146097); l = l - Math.floor((146097 * n + 3) / 4); var i = Math.floor(4000 * (l + 1) / 1461001); l = l - Math.floor(1461 * i / 4) + 31; var j = Math.floor(80 * l / 2447); d = l - Math.floor(2447 * j / 80); l = Math.floor(j / 11); mo = j + 2 - 12 * l; y = 100 * (n - 49) + i + l; }
+  if (y < 2000 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return ''; return y + '-' + (mo < 10 ? '0' : '') + mo + '-' + (d < 10 ? '0' : '') + d;
+}
 function sdMatch(D0, a) {
   var P = sdStaff(D0), id0 = String(a.idNo || '').replace(/\D/g, '');
   if (id0.length >= 8) { var e = (D0.hrEmp || []).find(function (k) { return String(k.idNo || '').replace(/\D/g, '') === id0; }); if (e && P.indexOf(e.name) > -1) return { exact: true, all: [e.name].concat(P.filter(function (n) { return n !== e.name; }).slice(0, 7)) }; }
+  var akN = [a.name, a.name_en].map(function (v) { return sdNm(v || ''); }).filter(function (v) { return v; }), ak = (D0.hrEmp || []).find(function (k) { return P.indexOf(k.name) > -1 && (k.aka || []).some(function (z) { return akN.indexOf(sdNm(z)) > -1; }); });
+  if (ak) return { exact: true, all: [ak.name].concat(P.filter(function (n) { return n !== ak.name; }).slice(0, 7)) };
   var T = sdNm((a.name || '') + ' ' + (a.name_en || '')).split(' ').filter(function (x) { return x.length > 1 && ['مد', 'md', 'محمد', 'mohammad', 'mohammed', 'muhammad', 'بن', 'bin'].indexOf(x) < 0; });
   var sc = P.map(function (n) { var nt = sdNm(n).split(' '), s0 = 0; T.forEach(function (t0) { nt.forEach(function (u) { if (u.length < 2) return; if (u === t0) s0 += 3; else if (Math.max(u.length, t0.length) >= 4 && sdLev(u, t0) <= 1) s0 += 2; }); }); return { n: n, s: s0 }; });
   var gm = (a.match && P.indexOf(a.match) > -1) ? a.match : ''; (a.cands || []).forEach(function (c) { var x = sc.find(function (k) { return k.n === c; }); if (x) x.s += 2; }); if (gm) sc.find(function (k) { return k.n === gm; }).s += 4;
