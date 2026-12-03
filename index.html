@@ -5113,7 +5113,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 312, APP_DATE = '2026-12-03';
+var APP_BUILD = 313, APP_DATE = '2026-12-03';
 var MODE = (typeof location !== 'undefined' && /[?&]demo=1\b/.test(location.search || '')) ? 'demo' : (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
 var WTAG = '', MVT = 'إدخال', TF = 'pending', WLOC = '', CTV = {}, CTX = {}, USERS = [], LSEL = '';
@@ -9096,7 +9096,7 @@ function uiBar(vis) {
 }
 /* ================= 🗂️ أقسام الشريط (زي تطبيقات البنوك) — ترتيب وشكل فقط ================= */
 var SEC_IDS = ['home', 'wh', 'br', 'hr', 'more'], SEC_ICO = { home: 'home', wh: 'warehouse', br: 'stores', hr: 'hr', more: 'menu' };
-var SEC_DEF = { home: ['guide', 'close', 'safe', 'post', 'mrep', 'invoices', 'dash'], wh: ['recv', 'trq', 'where', 'items', 'prc', 'convert', 'count', 'bcount', 'dmg'], br: ['expenses', 'maint'], hr: ['pass', 'hr', 'tmz', 'obl', 'profit', 'att', 'audit'], more: ['log', 'purch', 'tasks', 'upl'] };
+var SEC_DEF = { home: ['guide', 'close', 'safe', 'post', 'mrep', 'invoices', 'dash'], wh: ['recv', 'trq', 'where', 'items', 'prc', 'convert', 'bcount', 'dmg'], br: ['expenses', 'maint'], hr: ['pass', 'hr', 'tmz', 'obl', 'profit', 'att', 'audit'], more: ['log', 'purch', 'tasks', 'upl'] };
 var CURSEC = 'home', SECED = null, SECPOP = '';
 function secOn() { return V2 && typeof ME !== 'undefined' && ME && (isMgr() || /مشرف/.test(String(ME.role || ''))); }
 function secLbl(s) { return t({ home: 'home', wh: 'secWh', br: 'secBr', hr: 'secHr', more: 'uiMore' }[s]); }
@@ -9112,7 +9112,7 @@ function secOf(view) { var M = secMap(), r = ''; SEC_IDS.forEach(function (s) { 
 function secTile(k) { return '<button class="ht" onclick="show(\'' + k + '\')"><span>' + IC(k) + '</span>' + esc(viewTitle(k)) + '</button>'; }
 /* مربعات القسم (حسب الصلاحية) */
 function secKeys(s, H) { return secMap()[s].filter(function (x) { return x.on && H[x.k]; }).map(function (x) { return x.k; }); }
-function secH(H) { var X = {}; Object.keys(H).forEach(function (k) { X[k] = H[k]; }); ['guide', 'tmz', 'dash', 'att', 'audit', 'safe', 'post', 'close', 'invoices', 'items', 'prc', 'where', 'log', 'count', 'bcount', 'trq', 'purch', 'maint', 'expenses', 'mrep', 'upl', 'profit', 'obl', 'hr', 'pass'].forEach(function (k) { if (!X[k] && allowed(k)) X[k] = secTile(k); }); return X; }
+function secH(H) { var X = {}; Object.keys(H).forEach(function (k) { X[k] = H[k]; }); ['guide', 'tmz', 'dash', 'att', 'audit', 'safe', 'post', 'close', 'invoices', 'items', 'prc', 'where', 'log', 'bcount', 'trq', 'purch', 'maint', 'expenses', 'mrep', 'upl', 'profit', 'obl', 'hr', 'pass'].forEach(function (k) { if (!X[k] && allowed(k)) X[k] = secTile(k); }); return X; }
 function secRender(h, H0) {
   var H = secH(H0); SECH = H; SECINFO = {}; Object.keys(H).forEach(function (k) { var d = document.createElement('div'); d.innerHTML = H[k]; var b0 = d.firstElementChild; if (!b0) return; var sp = b0.querySelector('span'), bd = b0.querySelector('b'); if (bd) bd.remove(); if (sp) sp.remove(); SECINFO[k] = { oc: b0.getAttribute('onclick') || '', lbl: b0.textContent.trim() }; });
   if (SECED) return secEditor(H);
@@ -9211,7 +9211,7 @@ function liveBox(sec) {
 }
 function uiHdr() { if (!V2) return; var r = document.querySelector('#hdrRef .hbi'); if (r) r.innerHTML = svgI('refresh', 18); var o = document.querySelector('#hdrOut .hbi'); if (o) o.innerHTML = svgI('switch', 18); var g = document.querySelector('.langwrap > span'); if (g) g.innerHTML = svgI('globe', 18); }
 function buildNav() {
-  var vis = ['home', 'sanad', 'guide', 'acct', 'mkt', 'tmz', 'close', 'safe', 'trq', 'invoices', 'tasks', 'where', 'count', 'bcount', 'log', 'items', 'prc', 'purch', 'convert', 'expenses', 'maint', 'dash', 'att', 'audit', 'post', 'mrep', 'upl', 'profit', 'obl', 'hr', 'pass'].filter(allowed);
+  var vis = ['home', 'sanad', 'guide', 'acct', 'mkt', 'tmz', 'close', 'safe', 'trq', 'invoices', 'tasks', 'where', 'bcount', 'log', 'items', 'prc', 'purch', 'convert', 'expenses', 'maint', 'dash', 'att', 'audit', 'post', 'mrep', 'upl', 'profit', 'obl', 'hr', 'pass'].filter(allowed);
   var hidN = myHidden(); NAVALL = vis.slice(1); vis = ['home'].concat(navKeys(NAVALL, hidN).filter(function (x) { return x.on; }).map(function (x) { return x.k; }));
   var ICON = { vault: '🔐', meet: '🏛️', tmz: '🏆', guide: '🧭', acct: '🧾', mkt: '📣', sanad: '🤝', post: '📥', close: '💰', pass: '👥', invoices: '🧾', purch: '🛒', home: '🏠', dash: '📊', reports: '📈', where: '📍', log: '🧾', tasks: '📋', count: '🧮', bcount: '📦', convert: '⚖️', bconv: '🔄', ops: '🛠️', expenses: '💸', maint: '🔧', items: '🗃️', att: '🕘', hr: '🧑‍💼', profit: '💹', mrep: '🗓️', upl: '📤', safe: '🏦', post: '📌', trq: '🚚', audit: '🛡️', obl: '🏢' };
   $('tabs').innerHTML = vis.map(function (x) { return '<button data-v="' + x + '" class="' + (x === CUR ? 'on' : '') + '">' + (V2 ? IC(x, 18) : ICON[x]) + ' ' + esc(viewTitle(x)) + (x === 'tasks' ? '<b class="tbadge"></b>' : '') + '</button>'; }).join('');
@@ -9407,7 +9407,7 @@ function renderHome() {
   T('dmg', 'dmg', tile('dmg', IC('dmg'), t('tp_dmg'), "goMove('تالف')"));
   T('invoices', 'invoices', tile('', IC('invoices'), t('invoices'), "show('invoices')", mgr ? creditOpen().length + invPendList().length : 0));
   T('tasks', 'tasks', canAssign() ? tile('', IC('tasks'), t('tasksMgr'), "setTF('pending');show('tasks')", pend.length) : tile('', IC('tasks'), t('myTasks'), "setTF('pending');show('tasks')", mine.length));
-  T('where', 'where', tile('', IC('where'), t('where'), "show('where')")); if (mgr && ctPending().length) T('count', 'count', tile('', IC('count'), t('count'), "show('count')", ctPending().length)); T('count', 'bcount', tile('', IC('bcount'), t('bcount'), "show('bcount')", (DB.bcounts || []).filter(function (c) { return c.status === 'confirmed' && (mgr || (c.ents || []).indexOf(ME.name) < 0); }).length));
+  T('where', 'where', tile('', IC('where'), t('where'), "show('where')")); T('count', 'bcount', tile('', IC('bcount'), t('bcount'), "show('bcount')", (DB.bcounts || []).filter(function (c) { return c.status === 'confirmed' && (mgr || (c.ents || []).indexOf(ME.name) < 0); }).length));
   T('log', 'log', tile('', IC('log'), t('log'), "show('log')")); T('items', 'items', tile('', IC('items'), t('items'), "show('items')"));
   T('purch', 'purch', tile('', IC('purch'), t('purch'), "show('purch')", mgr ? puPending().length : 0)); if (can('convert') || can('bconv') || can('bconvRev')) L.push(['convert', tile('', IC('convert'), t('convert'), "show('convert')", can('bconvRev') ? bcPendN() : 0)]);
   T('expenses', 'expenses', tile('', IC('expenses'), t('expenses'), "show('expenses')")); T('maint', 'maint', tile('', IC('maint'), t('maint'), "show('maint')"));
@@ -13882,7 +13882,8 @@ function bkNew() { BK.id = ''; BKV = {}; try { localStorage.removeItem(bcLsKey()
 function bcConfirm() { var c0 = bcCur(); ask({ title: t('bkConfQ', BK.cat), msg: t('bkConfMsg'), ok: t('bkConf') }).then(function (ok) { if (!ok) return; bcFlush().then(function () { var c = bcCur(); if (!c) return; run('bcOp', ['confirm', { id: c.id }], t('bkConfDone'), function () { try { localStorage.removeItem(bcLsKey()); } catch (e) { } BKV = {}; bcOpen(); }); }); }); }
 /* 🔎 المدقق */
 var BKVER = {}, BKFIN = {};
-function bcVerifyHtml(c) {
+function bcVerifyHtml(c) { return (isMgr() ? '<div class="mrow2" style="margin:0 0 8px"><button type="button" class="ghost" onclick="bcRedo(' + esc(q(c.id)) + ')">🔄 ' + esc(t('bkRedoB')) + '</button></div>' : '') + bcVerifyIn(c); }
+function bcVerifyIn(c) {
   if (!c.mis) return '<div class="tmzCd">' + esc(t('bkVerHint', c.sample.length, c.ents.map(nmT).join('، '))) + '</div>' + c.sample.map(function (k) { return '<div class="bcit"><div class="n"><b>' + esc(iname(k)) + '</b><small class="muted"><bdi dir="ltr">#' + esc(k) + '</bdi> · ' + esc(bcUnitH(k)) + '</small></div><input type="number" min="0" step="any" inputmode="decimal" value="' + esc(BKVER[k] === undefined ? '' : BKVER[k]) + '" oninput="BKVER[' + esc(q(k)) + ']=this.value"></div>'; }).join('') + '<button type="button" class="primary big" onclick="bcVerify(' + esc(q(c.id)) + ')">🔎 ' + esc(t('bkCheck')) + '</button>';
   var ok = c.sample.length - c.mis.length;
   return '<div class="tmzCd ok2"><div class="bch"><b>✅ ' + esc(t('bkMatch')) + '</b><b>' + ok + ' / ' + c.sample.length + '</b></div></div>' + (c.mis.length ? '<div class="tmzCd warn2"><b>⚠️ ' + esc(t('bkMisT')) + '</b>' + c.mis.map(function (m) { return '<div class="bcit"><div class="n"><b>' + esc(iname(m.code)) + '</b><small class="muted">' + esc(t('bkAB', nmT(c.ents[0]), num(m.a), nmT(ME.name), num(m.b))) + '</small></div><span class="muted">' + esc(t('bkFinal')) + '</span><input type="number" min="0" step="any" inputmode="decimal" value="' + esc(BKFIN[m.code] === undefined ? '' : BKFIN[m.code]) + '" oninput="BKFIN[' + esc(q(m.code)) + ']=this.value"></div>'; }).join('') + '</div>' : '') +
