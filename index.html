@@ -5117,7 +5117,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 316, APP_DATE = '2026-12-05';
+var APP_BUILD = 318, APP_DATE = '2026-12-05';
 var MODE = (typeof location !== 'undefined' && /[?&]demo=1\b/.test(location.search || '')) ? 'demo' : (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
 var WTAG = '', MVT = 'إدخال', TF = 'pending', WLOC = '', CTV = {}, CTX = {}, USERS = [], LSEL = '';
@@ -5326,15 +5326,27 @@ var CLOG = [], CLOGN = 0;
 function clogAdd(fn, m) { if (CLOGN >= 15 || fn === 'guardLog') return; CLOGN++; CLOG.push({ at: new Date(Date.now() + 3 * 3600000).toISOString().replace('T', ' ').slice(0, 16), fn: String(fn || ''), m: String(m || '').slice(0, 200), v: typeof CUR !== 'undefined' ? CUR : '' }); }
 function clogFlush() { if (!CLOG.length || MODE === 'demo' || typeof TOKEN === 'undefined' || !TOKEN) return; var L = CLOG.splice(0); call0('guardLog', [TOKEN, { L: L }]).catch(function () { }); }
 if (typeof window !== 'undefined') window.addEventListener('error', function (ev) { try { clogAdd('js', (ev.message || '') + ' @' + String(ev.filename || '').split('/').pop() + ':' + (ev.lineno || '')); } catch (e) { } });
+/* 📏 عدّاد القياس (7 أيام): أزمنة الجوال تتجمع هنا وتنرسل مع الطلب اللي بعدها — بدون أي محتوى */
+var MX = { on: true, q: [], op: 0, lt: 0, d: '', sq: 0, ps: 0 };
+/* رقم تسلسلي لكل طلب من الجهاز + آخر رقم انرسل قبله — عشان نكتشف أي سجل ضايع ونحسب نسبة الفقد */
+function mxSeq() { try { if (!MX.d) { MX.d = localStorage.getItem('tamr-mxd') || ''; if (!MX.d) { MX.d = 'D' + Math.random().toString(36).slice(2, 8); localStorage.setItem('tamr-mxd', MX.d); } MX.sq = Number(localStorage.getItem('tamr-mxs')) || 0; MX.ps = MX.sq; } } catch (e) { if (!MX.d) MX.d = 'D' + Math.random().toString(36).slice(2, 8); }
+  var ps = MX.ps; MX.sq++; MX.ps = MX.sq; try { localStorage.setItem('tamr-mxs', String(MX.sq)); } catch (e) { } return { d: MX.d, sq: MX.sq, ps: ps }; }
+function mxNow() { try { return performance.now(); } catch (e) { return Date.now(); } }
+function mxAdd(o) { if (!MX.on || MODE !== 'api') return; if (MX.q.length >= 60) MX.q.shift(); MX.q.push(o); }
+function mxRid() { return Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 5); }
+function mxLater(f) { try { (window.requestAnimationFrame || setTimeout)(function () { setTimeout(f, 0); }); } catch (e) { f(); } }
+function mxDone(q, fn, t0, ok) { mxLater(function () { mxAdd({ k: 'op', q: q, fn: fn, ok: ok, ms: Math.round(mxNow() - t0), v: typeof CUR !== 'undefined' ? CUR : '' }); }); }
+function mxOpen() { if (MX.op) return; MX.op = 1; mxLater(function () { var n = mxNow(); mxAdd(MX.lt ? { k: 'open', via: 'login', ms: Math.round(n - MX.lt) } : { k: 'open', via: 'tok', ms: Math.round(n) }); }); }
 function call0(fn, args) {
   return new Promise(function (res, rej) {
     if (MODE === 'live') {
       var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej);
       r[fn].apply(r, args);
     } else if (MODE === 'api') {
-      netFetch(JSON.stringify({ fn: fn, args: args || [], h: DHASH }), NET_RETRY[fn] || (fn in NONCE_FN ? 3 : 1), fn === 'attend' ? 20000 : /^(meetOp|sanadAsk|sanadUp|noorOp|fahdOp|mktGen|aiAsk|storeOp|entOp|guardOp|priceOp|pfHand|approveInvoice)$/.test(fn) ? 150000 : 60000)
-        .then(function (j) { if (j && j.ok) { try { deltaMerge(j); } catch (e) { DHASH = {}; DRAW = {}; } res(j.r); if (fn !== 'guardLog' && CLOG.length) setTimeout(clogFlush, 500); } else rej(new Error(j && j.error ? j.error : 'e_server')); })
-        .catch(function (e) { if (navigator.onLine !== false) clogAdd(fn, 'e_net ' + String(e && e.name || '')); rej(new Error(navigator.onLine === false ? t('e_offline') : t('e_net'))); });
+      var mq = MX.q.splice(0, 30), mid = mxRid(), mt0 = mxNow(), ms0 = MX.on ? mxSeq() : {};
+      netFetch(JSON.stringify({ fn: fn, args: args || [], h: DHASH, q: mid, v: typeof CUR !== 'undefined' ? CUR : '', m: MX.on ? mq : [], d: ms0.d, sq: ms0.sq, ps: ms0.ps }), NET_RETRY[fn] || (fn in NONCE_FN ? 3 : 1), fn === 'attend' ? 20000 : /^(meetOp|sanadAsk|sanadUp|noorOp|fahdOp|mktGen|aiAsk|storeOp|entOp|guardOp|priceOp|pfHand|approveInvoice)$/.test(fn) ? 150000 : 60000)
+        .then(function (j) { if (j && 'mx' in j) MX.on = !!j.mx; if (j && j.ok) { try { deltaMerge(j); } catch (e) { DHASH = {}; DRAW = {}; } res(j.r); mxDone(mid, fn, mt0, 1); if (fn !== 'guardLog' && CLOG.length) setTimeout(clogFlush, 500); } else { rej(new Error(j && j.error ? j.error : 'e_server')); mxDone(mid, fn, mt0, 0); } })
+        .catch(function (e) { MX.q = mq.concat(MX.q).slice(-60); mxDone(mid, fn, mt0, 0); if (navigator.onLine !== false) clogAdd(fn, 'e_net ' + String(e && e.name || '')); rej(new Error(navigator.onLine === false ? t('e_offline') : t('e_net'))); });
     } else {
       setTimeout(function () { try { res(JSON.parse(JSON.stringify(Demo[fn].apply(null, args)))); } catch (e) { rej(e); } }, 120);
     }
@@ -5489,6 +5501,8 @@ function pwSha256(ascii) {
   return result;
 }
 var LF_MEM = {};
+/* 📏 عدّاد القياس: مين صاحب الطلب (يعبّيه user()) — للقياس فقط */
+var __MWHO = null;
 var Demo = (function () {
   var KEY = 'tamr-inv-demo-v17', D;
   function reload() {
@@ -5518,7 +5532,7 @@ var Demo = (function () {
   function migCust() { if (!D.custCut) D.custCut = now().slice(0, 10); }
   function desc(m) { return m.type + ' ' + Number(m.qty) + ' × ' + nm(m.item) + (m.from ? ' من ' + lname(m.from) : '') + (m.to ? ' إلى ' + lname(m.to) : ''); }
   /* رمز الدخول فيه «نسخة كلمة السر» — إذا تغيّرت كلمة السر يبطل الرمز القديم (* = مهام النظام الداخلية) */
-  function user(tok) { var s0 = String(tok || '').replace(/^demo:/, ''), i0 = s0.lastIndexOf('~'), n = i0 > -1 ? s0.slice(0, i0) : s0, pv = i0 > -1 ? s0.slice(i0 + 1) : '0', w = D.workers.find(function (x) { return x.name === n; }); if (!w || w.active === 'موقوف') throw new Error('e_auth'); if (pv !== '*' && pv !== String(Number(w.pv) || 0)) throw new Error('e_auth'); return w; }
+  function user(tok) { var s0 = String(tok || '').replace(/^demo:/, ''), i0 = s0.lastIndexOf('~'), n = i0 > -1 ? s0.slice(0, i0) : s0, pv = i0 > -1 ? s0.slice(i0 + 1) : '0', w = D.workers.find(function (x) { return x.name === n; }); if (!w || w.active === 'موقوف') throw new Error('e_auth'); if (pv !== '*' && pv !== String(Number(w.pv) || 0)) throw new Error('e_auth'); __MWHO = w; return w; }
   function tokOf(w) { return 'demo:' + w.name + '~' + (Number(w.pv) || 0); }
   /* 🔐 كلمات السر: تنحفظ مشفّرة (h1$ملح$بصمة) — ما أحد يقدر يقراها، حتى المدير */
   function pwHashed(s) { return /^h1\$[0-9a-f]+\$[0-9a-f]{64}$/.test(String(s || '')); }
@@ -5930,6 +5944,7 @@ var Demo = (function () {
     o.expRecvList = o.myGivers.concat(D.workers.filter(function (x) { return x.active !== 'موقوف' && userCan(x, 'expRecv') && o.myGivers.indexOf(x.name) < 0; }).map(function (x) { return x.name; }));
     if (pfSrc) o.pf = pfSrc;
     o.passOff = passOffD();
+    if (isM && typeof __mxState_ === 'function') { try { o.mx = __mxState_(); } catch (eMx) { } }
     o.me = { lang: w.lang || '', locs: String(w.locs || ''), hide: String(w.hide || ''), pins: String(w.pins || ''), nav: String(w.nav || ''), sec: String(w.sec || ''), name: w.name, role: w.role, perms: userPerms(w), readonly: w.readonly === 'نعم', main: w.main === 'نعم' }; o.serverTime = now(); return o;
   }
   function status(tok, id, st) {
@@ -6193,7 +6208,7 @@ var Demo = (function () {
       try { if (typeof __resetPassProp_ === 'function') { var rp = String(__resetPassProp_() || ''), ri = rp.indexOf(':'); if (ri > 0) { var rw = wByLogin(rp.slice(0, ri).trim()), rn = rp.slice(ri + 1).trim(); if (rw && rn.length >= 4 && rn.length <= 20) { pwSet(rw, rn); aud('مالك النظام', 'استرجاع كلمة سر', rw.name + ' — من إعدادات السكربت (RESET_PASS)'); save(); } } } } catch (eRp) { }
       var w = wByLogin(n); lfCheck(n, w);
       if (!w || !pwOk(w, p)) { lfFail(n, w, 'تسجيل الدخول'); throw new Error('e_badpass'); }
-      lfOk(n, w); pwMig(w);
+      lfOk(n, w); pwMig(w); __MWHO = w;
       aud(w.name, 'تسجيل دخول', ''); save();
       return { token: tokOf(w), name: w.name, role: w.role, data: allFor(w) };
     },
@@ -8391,6 +8406,12 @@ var Demo = (function () {
         return { prSum: '🔎 مقارنة الأسعار — اليوم ' + nT + ' صنف:\n🔴 ' + C.hi + ' أغلى من السوق\n🟢 ' + C.lo + ' أرخص بكثير (ممكن ترفع)\n✅ ' + C.ok + ' مناسب\n⚪ ' + C.nf + ' ما لقيناها' + (C.np ? '\n🏷️ ' + C.np + ' ما لها سعر بيع عندنا (شوف سعر السوق)' : '') + '\n\n📊 قارنّا ' + done + ' من ' + act.length + ' صنف — افتح «🔎 مقارنة الأسعار» في النظام' }; }
       throw new Error('e_type');
     },
+    /* 📏 إيقاف عدّاد القياس فوراً (للمدير) */
+    mxOp: function (tok, op) {
+      var w = user(tok); mgr(w);
+      if (op === 'stop') { if (typeof __mxStop_ === 'function') __mxStop_(); aud(w.name, '⏹️ إيقاف عداد القياس', ''); save(); }
+      return allFor(w);
+    },
     entOp: function (tok, op, x) {
       var w = wuser(tok); mgr(w); x = x || {}; var E = entCfg(D), tm = now(), ow = (sanadCfg(D).cfg || {}).owner || ''; if (ow && ow !== w.name && op !== 'get') throw new Error('e_manager');
       var en = function () { var e = E.find(function (k) { return k.id === String(x.ent || ''); }); if (!e) throw new Error('e_notfound'); return e; };
@@ -8831,7 +8852,7 @@ function doLogin() {
   LSEL = $('lgUser').value.trim(); if (!LSEL) { $('pwErr').textContent = t('e_lguser'); $('lgUser').focus(); return; }
   var p = $('pw').value; if (!p && !NOPASS) { $('pwErr').textContent = t('password'); $('pw').focus(); return; }
   $('pwGo').disabled = true;
-  call('login', [LSEL, p]).then(function (r) {
+  MX.lt = mxNow(); call('login', [LSEL, p]).then(function (r) {
     TOKEN = r.token; ME = { name: r.name, role: r.role }; store('tamr-tok', TOKEN);
     if ($('lgRem').checked) store('tamr-rem', JSON.stringify({ u: LSEL, p: p })); else store('tamr-rem', null);
     setDB(r.data); $('login').hidden = true; CTV = {}; CTX = {};
@@ -8970,6 +8991,7 @@ function doLogout() { var tk = TOKEN; call('logout', [tk]).catch(function () { }
 
 /* ---------- تجهيز البيانات ---------- */
 function setDB(d) {
+  mxOpen();
   if (d && d.token) { TOKEN = d.token; store('tamr-tok', TOKEN); delete d.token; }
   DB = d; if (d.me) ME = d.me;
   try { if (TOKEN && d.me && d.me.lang !== LANG && !window._lgSync) { window._lgSync = 1; api('setMyLang', LANG).then(function () { window._lgSync = 0; if (DB && DB.me) DB.me.lang = LANG; }, function () { window._lgSync = 0; }); } } catch (e) { }
@@ -12827,8 +12849,10 @@ function entMail(id) { var m = ((DB.sanad || {}).mails || []).find(function (k) 
 function entArch(eid, sid) { ask({ title: '🗄️ أرشفة', msg: 'تنشال من القائمة وتظل محفوظة', reason: true, danger: true, ok: '🗄️ أرشف' }).then(function (r) { if (r) run('entOp', ['subArch', { ent: eid, id: sid, reason: r }], '✅', renderAcct); }); }
 /* 🛡️ الحارس */
 var GD_EXT = [['g2', 'إيميل قوقل الرئيسي: التحقق بخطوتين شغال'], ['gbk', 'الإيميل الاحتياطي مشارك على النظام والبيانات'], ['salla', 'سلة: التحقق بخطوتين + الاحتياطي مدير ثاني'], ['meta', 'فيسبوك/انستقرام: التحقق بخطوتين + مدير ثاني'], ['gh', 'قيت هب: التحقق بخطوتين'], ['tg', 'تليجرام: كلمة سر التحقق بخطوتين'], ['pc', 'الكمبيوتر: كلمة سر وقفل تلقائي']];
+function mxCardH() { var M = DB.mx; if (!M) return ''; return '<div class="card"><h3>📏 عدّاد القياس</h3><p class="hint">يقيس سرعة كل طلب وزمن فتح التطبيق، بدون أي محتوى. ينحفظ في مجلد «القياس».</p><div class="walrow"><span>' + (M.on ? '🟢 شغّال — يوقف لحاله <bdi dir="ltr" style="white-space:nowrap">' + esc(M.end) + '</bdi>' : '⏹️ متوقف' + (M.stop ? ' (إيقاف يدوي)' : ' — خلصت الـ 7 أيام')) + '</span>' + (M.on && !sdRO('acct') ? '<button type="button" class="ghost sm" onclick="mxStop()">⏹️ إيقاف الآن</button>' : '') + '</div></div>'; }
+function mxStop() { ask({ title: '⏹️ إيقاف عدّاد القياس', msg: 'يوقف التسجيل الحين. اللي انسجل يظل محفوظ.', danger: true, ok: '⏹️ أوقف' }).then(function (r) { if (r) run('mxOp', ['stop'], '⏹️ وقف العدّاد', renderAcct); }); }
 function gdHealthH() { var G = DB.guard || {}, td = todayS(), ST = (G.stat || {})[td] || { n: 0, err: 0, slow: 0, cli: 0 }, L = (G.log || []).slice().reverse().slice(0, 25), T = (G.tests || []).slice(-1)[0];
-  var h = '<div class="card"><h3>🩺 الحارس — صحة النظام</h3><p class="hint">يفحص كل ساعة لحاله. ما يرسل تيليجرام إلا لو فيه شي مهم.' + (G.health ? ' آخر فحص: ' + esc(String(G.health.at).slice(5, 16)) : '') + '</p>' +
+  var h = mxCardH() + '<div class="card"><h3>🩺 الحارس — صحة النظام</h3><p class="hint">يفحص كل ساعة لحاله. ما يرسل تيليجرام إلا لو فيه شي مهم.' + (G.health ? ' آخر فحص: ' + esc(String(G.health.at).slice(5, 16)) : '') + '</p>' +
     '<div class="gdk"><div class="g">🟢 الطلبات<b>' + num(ST.n) + '</b>اليوم</div><div class="y">🐢 بطيئة<b>' + num(ST.slow) + '</b>فوق 25 ث</div><div class="r">🔴 أخطاء<b>' + num(ST.err + ST.cli) + '</b>اليوم</div></div>';
   if (G.health) h += G.health.C.map(function (k) { return '<div class="walrow"><span>' + (k.ok ? '' : '⚠️ ') + esc(k.t) + '</span></div>'; }).join('');
   h += L.length ? '<details' + (ST.err + ST.cli ? ' open' : '') + '><summary><b>📜 آخر الأخطاء (' + L.length + ')</b></summary>' + L.map(function (e) { return '<div class="walrow"><span>' + (e.k === 'slow' ? '🐢 ' : '🔴 ') + esc(GD_FN[e.fn] || e.fn) + (e.who ? ' — ' + esc(e.who) : '') + '<small class="sub2">' + esc(String(e.at).slice(5, 16)) + ' · ' + esc(gdWhy(e.m)) + (e.ms ? ' · ' + Math.round(e.ms / 1000) + ' ث' : '') + (e.v ? ' · شاشة ' + esc(e.v) : '') + '</small></span></div>'; }).join('') + '</details>' : '<p class="muted">👌 ما فيه أخطاء مسجّلة</p>';
