@@ -5117,7 +5117,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 315, APP_DATE = '2026-12-04';
+var APP_BUILD = 316, APP_DATE = '2026-12-05';
 var MODE = (typeof location !== 'undefined' && /[?&]demo=1\b/.test(location.search || '')) ? 'demo' : (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
 var WTAG = '', MVT = 'إدخال', TF = 'pending', WLOC = '', CTV = {}, CTX = {}, USERS = [], LSEL = '';
@@ -12798,6 +12798,12 @@ function stCfg() { var S0 = storeCfg(DB); ask({ title: '⚙️ العمولات 
 function stAppr() { var L = storeCalc(DB); ask({ title: '✅ اعتماد أسعار المتجر', msg: L.length + ' منتج — يتحدث ملف «منتجات المتجر — معتمدة» في الدرايف، وتنضاف مهمة لسلمان ينزّلها.', ok: '✅ اعتمد' }).then(function (r) { if (r) run('storeOp', ['appr', {}], '✅ وصلت لسلمان', renderAcct); }); }
 /* 📁 الأوراق والاشتراكات */
 var ENTT = '', ENTPH = null;
+/* 📎 ملف الورقة: صورة (تتصغّر) أو PDF — لو ما قدر يصغّر الصورة يرفعها زي ما هي */
+function entFile(inp) { var f = inp.files && inp.files[0], m = $('esFm'); ENTPH = null; if (m) m.innerHTML = ''; if (!f) return;
+  if (f.size > 8 * 1024 * 1024) { if (m) m.innerHTML = '⚠️ الملف أكبر من 8 ميجا — صغّره أو صوّره بالجوال'; inp.value = ''; return; }
+  var done = function (p) { p.name = f.name; ENTPH = p; if (m) m.innerHTML = '✅ انضاف الملف: ' + esc(f.name); };
+  var raw = function () { var rd = new FileReader(); rd.onload = function () { var u = String(rd.result); done({ url: u, data: u.split(',')[1], mime: f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : 'application/octet-stream') }); }; rd.onerror = function () { if (m) m.innerHTML = '⚠️ ما قدرت أقرا الملف — جرّب ملف ثاني'; }; rd.readAsDataURL(f); };
+  if (/^image\/(jpeg|jpg|png|webp|gif)$/i.test(f.type || '')) resizePhoto(f, done, raw); else raw(); }
 function acDocsH() {
   var E = entCfg(DB), own = !sdRO('acct'); if (!ENTT || !E.some(function (e) { return e.id === ENTT; })) ENTT = E[0].id; var e = E.find(function (k) { return k.id === ENTT; }), td = todayS();
   var h = '<div class="card"><h3>📁 الأوراق والاشتراكات</h3><div class="ipseg" style="margin-bottom:6px">' + E.map(function (x) { return '<label><input type="radio" name="entT"' + (x.id === ENTT ? ' checked' : '') + ' onchange="ENTT=\'' + x.id + '\';renderAcct()"><span>🏢 ' + esc(x.name.replace(/^مؤسسة\s*/, '').split(' ')[0]) + ' — ' + esc((x.brs || []).join(' + ') || '') + '</span></label>'; }).join('') + (own ? '<label><input type="radio" name="entT" onchange="entEdit()"><span>➕</span></label>' : '') + '</div><p class="hint">' + esc(e.name) + (e.vat ? ' · مسجلة ضريبة' : '') + (own ? ' · <button type="button" class="ghost sm" onclick="entEdit(\'' + e.id + '\')">✏️</button>' : '') + '</p></div>';
@@ -12813,8 +12819,8 @@ function entEdit(id) { var e = id ? entCfg(DB).find(function (k) { return k.id =
 function entSub(eid, sid, br) {
   var e = entCfg(DB).find(function (k) { return k.id === eid; }), s0 = sid ? (e.subs || []).find(function (k) { return k.id === sid; }) : { br: br || '' }; ENTPH = null;
   ask({ title: sid ? '✏️ ورقة/اشتراك' : '➕ ورقة أو اشتراك', html: '<div class="ipay"><label>النوع<select id="esK" style="width:100%">' + ENT_K.map(function (k) { return '<option value="' + k[0] + '"' + (s0.k === k[0] ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') + '</select></label><label>اسم أو وصف (اختياري)<input id="esN" style="width:100%" value="' + esc(s0.name || '') + '"></label><label>تابعة لـ<select id="esB" style="width:100%"><option value="">🔗 المؤسسة كلها</option>' + (e.brs || []).map(function (b) { return '<option' + (s0.br === b ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</select></label>' +
-    '<div class="ipsp"><label>تاريخ الانتهاء<input id="esE" type="date" value="' + esc(s0.exp || '') + '"></label><label>الرسوم<input id="esF" type="number" value="' + (s0.fee || '') + '"></label></div><label>رقم الاشتراك/السجل<input id="esNo" style="width:100%" value="' + esc(s0.no || '') + '"></label><label>الإيميل المسجل فيه<input id="esM" style="width:100%" value="' + esc(s0.email || '') + '"></label><label>📎 صورة الورقة' + (s0.file ? ' (موجودة — اختر لو تبغى تغيّرها)' : '') + '<input type="file" accept="image/*" onchange="resizePhoto(this.files&&this.files[0],function(p){ENTPH=p;})"></label><p class="hint">🔒 بدون كلمات سر. ⏰ سند يذكرك قبل الانتهاء.</p></div>', ok: t('save'),
-    collect: function () { var o = { ent: eid, id: sid || '', k: $('esK').value, name: $('esN').value, br: $('esB').value, exp: $('esE').value, fee: $('esF').value, no: $('esNo').value, email: $('esM').value }; if (ENTPH) o.photo = MODE === 'demo' ? { url: ENTPH.url } : { data: ENTPH.data, mime: ENTPH.mime }; return o; } })
+    '<div class="ipsp"><label>تاريخ الانتهاء<input id="esE" type="date" value="' + esc(s0.exp || '') + '"></label><label>الرسوم<input id="esF" type="number" value="' + (s0.fee || '') + '"></label></div><label>رقم الاشتراك/السجل<input id="esNo" style="width:100%" value="' + esc(s0.no || '') + '"></label><label>الإيميل المسجل فيه<input id="esM" style="width:100%" value="' + esc(s0.email || '') + '"></label><label>📎 الملف (صورة أو PDF)' + (s0.file ? ' — موجود، اختر لو تبغى تغيّره' : '') + '<input type="file" accept="image/*,application/pdf,.pdf,.heic,.heif" onchange="entFile(this)"></label><small id="esFm" class="hint"></small><p class="hint">🔒 بدون كلمات سر. ⏰ سند يذكرك قبل الانتهاء.</p></div>', ok: t('save'),
+    collect: function () { var o = { ent: eid, id: sid || '', k: $('esK').value, name: $('esN').value, br: $('esB').value, exp: $('esE').value, fee: $('esF').value, no: $('esNo').value, email: $('esM').value }; if (ENTPH) o.photo = MODE === 'demo' ? { url: ENTPH.url } : { data: ENTPH.data, mime: ENTPH.mime, name: ENTPH.name }; return o; } })
     .then(function (r) { if (r && r.v) run('entOp', ['sub', r.v], '✅ انحفظت', renderAcct); });
 }
 function entMail(id) { var m = ((DB.sanad || {}).mails || []).find(function (k) { return k.id === id; }); if (!m) return; ask({ title: '✉️ ' + m.toName, html: '<div class="ipay" style="white-space:pre-wrap;text-align:start"><b>📨 ' + esc(m.to) + '</b><b>📌 ' + esc(m.subj) + '</b><p>' + esc(m.body) + '</p><p class="hint">📎 المرفقات: ' + (m.att || []).length + '</p></div>', ok: '✅ أرسل', cancel: '✖' }).then(function (r) { if (r) run('entOp', ['mailSend', { id: id }], '✅ انرسل', renderAcct); }); }
@@ -15362,7 +15368,7 @@ document.addEventListener('click', function (e) {
   if (!(window.matchMedia && matchMedia('(pointer:coarse)').matches)) return;
   e.preventDefault(); cam1Open(inp);
 }, true);
-function resizePhoto(file, cb) {
+function resizePhoto(file, cb, bad) {
   if (!file) return;
   var rd = new FileReader();
   rd.onload = function () {
@@ -15373,6 +15379,7 @@ function resizePhoto(file, cb) {
       var url = cv.toDataURL('image/jpeg', MODE === 'demo' ? 0.5 : 0.75);
       cb({ url: url, data: url.split(',')[1], mime: 'image/jpeg' });
     };
+    if (bad) img.onerror = function () { bad(); };
     img.src = rd.result;
   };
   rd.readAsDataURL(file);
