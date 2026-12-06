@@ -5117,7 +5117,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 318, APP_DATE = '2026-12-05';
+var APP_BUILD = 319, APP_DATE = '2026-12-06';
 var MODE = (typeof location !== 'undefined' && /[?&]demo=1\b/.test(location.search || '')) ? 'demo' : (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
 var WTAG = '', MVT = 'إدخال', TF = 'pending', WLOC = '', CTV = {}, CTX = {}, USERS = [], LSEL = '';
@@ -7915,7 +7915,11 @@ var Demo = (function () {
         if (P.op === 'ded') Demo.hrOp(tok, 'ded', { name: nm, amount: A.amount, month: A.month || td.slice(0, 7), reason: (A.reason || '') + ' — بأمر ' + w.name + ' عن طريق فهد' });
         else if (P.op === 'adv') Demo.hrOp(tok, 'adv', { name: nm, amount: A.amount, inst: A.inst || '', date: A.date || td, note: (A.note || '') + ' — بأمر ' + w.name + ' عن طريق فهد' });
         else if (P.op === 'advSkip') { var av = (D.hrAdv || []).filter(function (k) { return k.name === nm; }).filter(function (k) { return hrAdvState(D, nm).some(function (s0) { return String(s0.adv.id) === String(k.id) && s0.rem > 0; }); }).pop(); if (!av) throw new Error('e_hrname'); Demo.hrOp(tok, 'advSkip', { id: av.id, month: A.month || td.slice(0, 7), on: true }); }
-        else if (P.op === 'leave') Demo.hrOp(tok, 'leave', { name: nm, from: A.from, to: A.to || A.from, type: A.type || 'سنوية', note: 'بأمر ' + w.name + ' عن طريق فهد' });
+        else if (P.op === 'leaveEdit') Demo.hrOp(tok, 'leaveEdit', { name: nm, at: A.at || '', from: A.from || '', to: A.to || '', note: 'بأمر ' + w.name + ' عن طريق فهد' });
+        else if (P.op === 'leave') { var Lx = (D.hrLeave || []).filter(function (l) { return l.name === nm && A.from && A.from >= l.from && A.from <= l.to; });
+          /* إجازة موجودة تبدأ قبل/مع نفس اليوم = المقصود تعديلها (تقصير/تمديد) مو إجازة جديدة */
+          if (Lx.length === 1) Demo.hrOp(tok, 'leaveEdit', { name: nm, id: Lx[0].id, to: A.to || A.from, note: 'بأمر ' + w.name + ' عن طريق فهد' });
+          else Demo.hrOp(tok, 'leave', { name: nm, from: A.from, to: A.to || A.from, type: A.type || 'سنوية', note: 'بأمر ' + w.name + ' عن طريق فهد' }); }
         else if (P.op === 'attDay') Demo.hrOp(tok, 'attDay', { name: nm, date: A.date || td, status: A.status, note: (A.note || '') + ' — بأمر ' + w.name });
         else if (P.op === 'lateOff') { var LR0 = (D.attendance || []).filter(function (a) { return a.name === nm && String(a.date).slice(0, 10) === (A.date || td) && a.type === 'حضور' && a.ps; }); if (!LR0.length) throw new Error('e_hrdates'); Demo.hrOp(tok, 'lateOv', { name: nm, date: A.date || td, ps: LR0[0].ps, mode: 'cancel', why: (A.why || 'سماح') + ' — بأمر ' + w.name + ' عن طريق فهد' }); }
         else if (P.op === 'emp') { var e0 = (D.hrEmp || []).find(function (k) { return k.name === nm; }) || {}, xe = { name: nm }; HR_FIELDS.forEach(function (k) { xe[k] = e0[k] === undefined ? '' : e0[k]; }); Object.keys(A.set || {}).forEach(function (k) { if (HR_FIELDS.indexOf(k) > -1) xe[k] = A.set[k]; }); Demo.hrOp(tok, 'emp', xe); }
@@ -7939,7 +7943,7 @@ var Demo = (function () {
       var pr = 'أنت «فهد» مسؤول الموارد البشرية في مؤسسة أبوشرحة للتمور. اللي يكلمك: ' + w.name + '. تتكلم بلهجة سعودية مختصرة.\n' +
         'بيانات الموارد الحين (JSON): ' + JSON.stringify(snap) + '\n' +
         'حوّل كلامه لأوامر. أسماء العمال لازم تكون حرفياً من staff (طابق التهجئة). التواريخ YYYY-MM-DD بالميلادي، والشهر YYYY-MM. «أمس» = اليوم ناقص يوم.\n' +
-        'الأوامر الممكنة: ded خصم {name,amount,month,reason} · adv سلفة {name,amount,inst القسط الشهري أو فاضي,date} · advSkip تأجيل قسط {name,month} · leave إجازة {name,from,to,type: سنوية|مرضية|بدون راتب|اضطرارية} · attDay حالة يوم {name,date,status: حاضر (يدوي)|مستأذن|مريض|غائب,note} · lateOff إلغاء تأخير يوم {name,date,why} · emp تعديل بيانات {name,set:{basic,housing,transport,other,phone,idNo,idExp,wpExp,passExp,insExp,dlExp,erExp}} · shift تغيير الدوام الثابت {name,periods:[{f:"HH:MM",t:"HH:MM"}]} · post اعتماد كشف الرواتب {month,names:[] فاضي=الكل}.\n' +
+        'الأوامر الممكنة: ded خصم {name,amount,month,reason} · adv سلفة {name,amount,inst القسط الشهري أو فاضي,date} · advSkip تأجيل قسط {name,month} · leave إجازة جديدة {name,from,to,type: سنوية|مرضية|بدون راتب|اضطرارية} · leaveEdit تعديل إجازة مسجلة (تقصير أو تمديد أو رجوع بدري) {name,at: أي يوم داخل الإجازة الحالية,from: بداية جديدة اختياري,to: نهاية جديدة} — لا تستخدم leave لتعديل إجازة موجودة · attDay حالة يوم {name,date,status: حاضر (يدوي)|مستأذن|مريض|غائب,note} · lateOff إلغاء تأخير يوم {name,date,why} · emp تعديل بيانات {name,set:{basic,housing,transport,other,phone,idNo,idExp,wpExp,passExp,insExp,dlExp,erExp}} · shift تغيير الدوام الثابت {name,periods:[{f:"HH:MM",t:"HH:MM"}]} · post اعتماد كشف الرواتب {month,names:[] فاضي=الكل}.\n' +
         'لو فيه صور وثائق عمال (إقامة، أبشر، قوى): أضف hr_doc لكل عامل مثل: {"type":"hr_doc","name":"","name_en":"","idNo":"","match":"اسم من staff","cands":[],"img":0,"f":{"idExp":"","wpExp":"","passNo":"","passExp":"","insExp":"","dlExp":"","erExp":"","travel":"in|out"}}.\n' +
         'لو سؤال (كم باقي سلفة، مين تأخر، دوام فلان…) جاوب من البيانات في reply بدون أوامر. لو ناقص شي مهم (المبلغ أو الاسم أو التاريخ) لا تخمّن: اسأله في reply وخلّ actions فاضية.\n' +
         'أرجع JSON فقط: {"reply":"رد قصير","actions":[{"type":"cmd","op":"ded","args":{...},"say":"وصف عربي واضح للأمر بالأرقام"} | {"type":"hr_doc",...}]}\n' + 'كلامه: ' + (txt || (hasAudio ? '(رسالة صوتية)' : '(صور مرفقة)'));
@@ -7947,7 +7951,7 @@ var Demo = (function () {
       var r; try { r = __gemini_(key, CA.model || 'gemini-2.5-flash', { contents: [{ role: 'user', parts: parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } }); } catch (e) { return ret('⚠️ ما قدرت أوصل لـ Gemini الحين.'); }
       if (r.code !== 200) return ret('⚠️ Gemini ما رد (' + r.code + ').');
       var j; try { var o = JSON.parse(r.text), tx0 = o.candidates[0].content.parts.filter(function (p) { return !p.thought; }).map(function (p) { return p.text || ''; }).join(''); j = JSON.parse(tx0.replace(/^```(json)?|```$/g, '').trim()); } catch (e) { return ret('⚠️ ما فهمت الرد. جرّب مرة ثانية.'); }
-      var out = [], imgU = {}, OPS = ['ded', 'adv', 'advSkip', 'leave', 'attDay', 'lateOff', 'emp', 'shift', 'post'];
+      var out = [], imgU = {}, OPS = ['ded', 'adv', 'advSkip', 'leave', 'leaveEdit', 'attDay', 'lateOff', 'emp', 'shift', 'post'];
       (j.actions || []).slice(0, 12).forEach(function (a) {
         if (!a) return;
         if (a.type === 'cmd' && OPS.indexOf(a.op) > -1) { var ar = a.args || {}; if (a.op !== 'post' && staff.indexOf(String(ar.name || '')) < 0) { out.push({ bad: '⚠️ ما عرفت العامل «' + (ar.name || '') + '» — اكتب اسمه مثل ما هو في النظام' }); return; }
@@ -8727,6 +8731,19 @@ var Demo = (function () {
           if (D.hrLeave.some(function (l) { return l.name === ln0 && !(to < l.from || f > l.to); })) throw new Error('e_hroverlap');
           r = { id: id, name: ln0, type: ty, from: f, to: to, days: hrDays(f, to), note: String(x.note || '').trim(), by: w.name, created: tm };
           D.hrLeave.push(r); aud(w.name, 'تسجيل إجازة', ln0 + ': ' + ty + ' من ' + f + ' إلى ' + to + ' (' + r.days + ' يوم)');
+          break;
+        case 'leaveEdit':
+          /* تعديل إجازة موجودة (تقصير/تمديد) — بدل ما تنسجل إجازة جديدة فوقها */
+          var le0 = who(), Ls = D.hrLeave.filter(function (l) { return l.name === le0; }), at0 = x.at ? okDate(x.at) : '';
+          r = x.id ? find('hrLeave', x.id) : (at0 ? Ls.find(function (l) { return at0 >= l.from && at0 <= l.to; }) : null) || Ls.filter(function (l) { return l.from <= String(tm).slice(0, 10); }).sort(function (a, b) { return a.from < b.from ? 1 : -1; })[0] || Ls.slice(-1)[0];
+          if (!r) throw new Error('e_hrnoleave');
+          var nf = x.from ? okDate(x.from) : r.from, nt = x.to ? okDate(x.to) : r.to;
+          if (nt < nf || hrDays(nf, nt) > 366) throw new Error('e_hrdates');
+          okMonth(r.from.slice(0, 7), r.name); okMonth(r.to.slice(0, 7), r.name); okMonth(nf.slice(0, 7), r.name); okMonth(nt.slice(0, 7), r.name);
+          if (D.hrLeave.some(function (l) { return l !== r && l.name === r.name && !(nt < l.from || nf > l.to); })) throw new Error('e_hroverlap');
+          r.hist = (r.hist || []).concat([{ at: tm, by: w.name, from: r.from, to: r.to }]);
+          var od = r.from + ' — ' + r.to; r.from = nf; r.to = nt; r.days = hrDays(nf, nt); if (x.note) r.note = (r.note ? r.note + ' · ' : '') + String(x.note).slice(0, 120);
+          aud(w.name, 'تعديل إجازة', r.name + ': من (' + od + ') إلى (' + nf + ' — ' + nt + ', ' + r.days + ' يوم)');
           break;
         case 'attDay':
           /* تعديل حالة يوم موظف من سجل الحضور: حاضر يدوي / مستأذن / مريض (بدون خصم) / غائب (يُخصم) / رجوع للتلقائي */
@@ -16028,7 +16045,7 @@ function hrExpiring(data, today, days) {
     hrDocsNew: 'رفع مستند', hrDocKind: 'نوع المستند', hrDocPick: '📷 اختر صورة المستند', hrDocChange: '📷 تغيير الصورة', hrDocSave: '📎 حفظ المستند',
     hrDocSaved: '✅ تم حفظ المستند', hrDocDelQ: 'حذف هذا المستند؟', hrNoDocs: 'لا توجد مستندات', hrDocsOf: 'مستندات {0}', hrAllEmp: 'كل الموظفين',
     hrEmpTile: 'الموارد البشرية', hrBy: 'بواسطة', hrStatus: 'الحالة', hrPrint: '🖨️ طباعة الكشف',
-    e_hrname: 'اختر الموظف', e_hrdates: 'تاريخ البداية والنهاية غير صحيحين', e_hroverlap: 'يوجد إجازة مسجلة لنفس الموظف في هذه الأيام',
+    e_hrname: 'اختر الموظف', e_hrdates: 'تاريخ البداية والنهاية غير صحيحين', e_hroverlap: 'يوجد إجازة مسجلة لنفس الموظف في هذه الأيام', e_hrnoleave: 'ما لقيت إجازة مسجلة لهالموظف — سجّلها أول',
     e_hrposted: 'كشف رواتب {0} معتمد — ألغِ الاعتماد أولاً', e_hrnotposted: 'هذا الشهر غير معتمد', e_hrempty: 'لا يوجد موظفون برواتب في هذا الشهر',
     e_hrdoc: 'اختر صورة المستند', e_hradvpaid: 'لا يمكن حذف سلفة بدأ سدادها من الرواتب', e_hrmonth: 'اختر الشهر', e_hrfuture: 'لا يمكن اعتماد شهر لم يبدأ بعد'
   };
