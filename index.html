@@ -427,7 +427,9 @@ body.staffUI #tabs{display:none!important}
 .cvtabs button{display:inline-flex;align-items:center}
 .btitems .camrow{margin:4px 0}.btln{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-top:6px}.btln.qrow{flex-wrap:wrap}.btln.qrow .qn{flex:1 1 100% !important;max-width:none !important}.btln.qrow .cpw{max-width:none;flex:1}.btln .btdel{color:#b8452f}.btlt{color:var(--ink)}
 .prxhead{margin-bottom:8px;line-height:1.7}.prl{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:7px}.prl.warn{border-color:#c0603a;background:#fdf0ea}
-.prt{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.prt b{flex:1;min-width:120px}.prq{font-weight:700;white-space:nowrap}
+.prt{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.prt b{flex:1;min-width:120px}.prq{font-weight:700;white-space:nowrap;background:#f3ece0;border-radius:10px;padding:2px 9px}
+.prtot.prcnt{border-bottom:0;font-size:14px}
+.bccat.pkcat{border-color:#c9a227}.pkseg{flex-wrap:wrap;margin:6px 0}
 .prw{color:#b8452f;font-weight:800;font-size:13px;margin-top:4px}.bfseg{display:flex;align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap}.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;background:transparent;padding:7px 12px;font:inherit;font-weight:700;cursor:pointer;color:inherit}.seg button.on{background:var(--gold,#c9a227);color:#fff}
 .iclist{max-height:62vh;overflow-y:auto;overscroll-behavior:contain;margin-top:6px;padding-inline-end:2px}
 .icln{border:1px solid var(--line);border-radius:12px;padding:7px 9px;margin-bottom:6px}.icln.on{border-color:var(--gold);background:var(--tint)}.icln.err{outline:2px solid var(--bad)}
@@ -2607,6 +2609,28 @@ function packBalances(purchases, conversions) {
 }
 /* رصيد المشتريات الاستهلاكية (العبوات) لكل موقع: المشتريات تدخل المستودع الرئيسي، والتحويل المخزني يستهلك من موقعه، وطلبات النقل تنقلها */
 function isPk(k) { return String(k).indexOf('PK:') === 0; }
+/* 🛒 جرد الأدوات الاستهلاكية: فئة في الجرد أصنافها العبوات (PK:اسم) */
+var PKCAT = '🛒 أدوات استهلاكية';
+function setValD(data, k) { var S = data.settings; if (Array.isArray(S)) { var r = S.find(function (x) { return x.key === k; }); return r ? r.value : ''; } return (S || {})[k]; }
+function pkTypesD(data) { var K = Object.keys(packBalances(data.purchases || [], data.conversions || [])), H = String(setValD(data, 'hiddenPacks') || '').split('|').filter(Boolean);
+  String(setValD(data, 'extraPacks') || '').split('|').filter(Boolean).forEach(function (p) { if (K.indexOf(p) < 0) K.push(p); });
+  if (data.packBal) Object.keys(data.packBal).forEach(function (p) { if (K.indexOf(p) < 0) K.push(p); });
+  return K.filter(function (p) { return H.indexOf(p) < 0; }); }
+/* 📊 صرف الأدوات الاستهلاكية بين آخر جردين مطبّقين لنفس الموقع: المفروض = جرد سابق + دخل − طلع، والفرق = هدر/صرف غير مسجل */
+function pkRepD(data, loc, mainLoc) {
+  var C = (data.bcounts || []).filter(function (c) { return c.cat === PKCAT && c.loc === loc && c.applied && !c.applied.undone; }).sort(function (a, b) { return String(a.applied.at) < String(b.applied.at) ? -1 : 1; });
+  if (C.length < 2) return { n: C.length, last: C.length ? String(C[0].applied.at) : '' };
+  var c0 = C[C.length - 2], c1 = C[C.length - 1], t0 = String(c0.applied.at), t1 = String(c1.applied.at), IN = {}, OUT = {};
+  var add = function (M, p, q) { p = String(p || '').trim(); if (p) M[p] = (M[p] || 0) + q; }, inR = function (t) { t = String(t || ''); return t > t0 && t <= t1; };
+  (data.purchases || []).forEach(function (x) { if (x.status || (x.loc || mainLoc) !== loc) return; if (inR(x.apprAt || x.date)) add(IN, x.pack, Number(x.qty) || 0); });
+  (data.conversions || []).forEach(function (x) { if ((x.loc || mainLoc) !== loc) return; if (inR(x.date)) add(OUT, x.pack, Number(x.units) || 0); });
+  (data.trq || []).forEach(function (r) { if (r.status === 'ملغى') return; (r.lines || []).forEach(function (l) { if (!isPk(l.item)) return; var p = pkName(l.item);
+    if (r.from === loc && (r.status === 'قيد النقل' || r.status === 'مستلم') && inR(r.execAt)) add(OUT, p, Number(l.sent) || 0);
+    if (r.to === loc && r.status === 'مستلم' && inR(r.recvAt)) add(IN, p, Number(l.recv) || 0); }); });
+  var days = Math.max(1, (new Date(t1.replace(' ', 'T')) - new Date(t0.replace(' ', 'T'))) / 864e5), r3 = function (x) { return Math.round(x * 1000) / 1000; };
+  var rows = Object.keys(c1.vals || {}).filter(isPk).map(function (k) { var p = pkName(k), a = Number(c0.vals[k]) || 0, b = Number(c1.vals[k]) || 0, i = IN[p] || 0, o = OUT[p] || 0, ex = r3(a + i - o), un = r3(ex - b), pd = un / days;
+    return { p: p, a: a, i: i, o: o, ex: ex, b: b, un: un, pd: Math.round(pd * 10) / 10, left: pd > 0 ? Math.floor(b / pd) : null }; });
+  return { n: C.length, from: t0, to: t1, days: Math.round(days), rows: rows }; }
 function pkName(k) { return String(k).slice(3); }
 /* 📉 حدود المستودع: الأصناف (حد إعادة الطلب) والأدوات الاستهلاكية (min في packMeta) — كلها بالوحدة الأساسية */
 function limMainLoc(data) { var l = (data.locations || []).find(function (x) { return x.group === 'المستودع'; }); return l ? l.code : 'رئيسي'; }
@@ -2623,6 +2647,8 @@ function limLow(data) {
 function packLocBal(data, mainLoc) {
   var B = {};
   function add(p, loc, q) { if (!p || !loc) return; var b = B[p] || (B[p] = {}); b[loc] = Math.round(((b[loc] || 0) + q) * 1000) / 1000; }
+  /* 🛒 تسويات جرد الأدوات الاستهلاكية (الرصيد يصير على المعدود) */
+  (data.pkAdj || []).forEach(function (a) { if (!a.undone) add(String(a.pack || '').trim(), a.loc || mainLoc, Number(a.qty) || 0); });
   (data.purchases || []).forEach(function (x) { if (x.status) return; add(String(x.pack || '').trim(), x.loc || mainLoc, Number(x.qty) || 0); });
   (data.conversions || []).forEach(function (x) { add(String(x.pack || '').trim(), x.loc || mainLoc, -(Number(x.units) || 0)); });
   (data.trq || []).forEach(function (r) {
@@ -4104,6 +4130,8 @@ var I18N = {
   invItems: ['📦 أصناف الفاتورة', '📦 بل کے آئٹم', '📦 बिल के आइटम', '📦 বিলের পণ্য'],
   ivPrice: ['السعر', 'قیمت', 'कीमत', 'দাম'],
   ivAddRow: ['+ سطر جديد', '+ نئی لائن', '+ नई पंक्ति', '+ নতুন সারি'],
+  prLineT: ['الإجمالي', 'کل', 'कुल', 'মোট'],
+  pkCatL: ['🛒 أدوات استهلاكية', '🛒 استعمال کا سامان', '🛒 उपभोग्य सामान', '🛒 ভোগ্য সামগ্রী'],
   ivCount: ['عدد الأصناف', 'آئٹمز کی تعداد', 'आइटम की संख्या', 'পণ্যের সংখ্যা'],
   ivSave: ['✅ تنفيذ الفاتورة', '✅ بل محفوظ کریں', '✅ बिल सेव करें', '✅ বিল সংরক্ষণ'],
   ivSaveEdit: ['💾 حفظ التعديل', '💾 تبدیلی محفوظ کریں', '💾 बदलाव सेव करें', '💾 পরিবর্তন সংরক্ষণ'],
@@ -5117,7 +5145,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 319, APP_DATE = '2026-12-06';
+var APP_BUILD = 321, APP_DATE = '2026-12-06';
 var MODE = (typeof location !== 'undefined' && /[?&]demo=1\b/.test(location.search || '')) ? 'demo' : (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
 var WTAG = '', MVT = 'إدخال', TF = 'pending', WLOC = '', CTV = {}, CTX = {}, USERS = [], LSEL = '';
@@ -5164,7 +5192,7 @@ function arrow() { return LI < 2 ? ' ← ' : ' → '; }
 function alt(o) { return o && LI && o['name_' + LANG] ? o['name_' + LANG] : ''; }
 /* اسم الصنف بدون ترجمة مُدخلة: يُكتب بحروف لغة المستخدم مع تحويل الوحدات (كجم/جرام/لتر) */
 function itT(n) { if (!LI) return n; return nmT(String(n).replace(/(\d)\s*(كجم|كيلو|كغ)/g, '$1 kg').replace(/(\d)\s*(جرام|جم|غرام)/g, '$1 g').replace(/(\d)\s*(مل)\b/g, '$1 ml').replace(/(\d)\s*(لتر)/g, '$1 L')); }
-function iname(c) { var it = IM[c]; return it ? (alt(it) || itT(it.name)) : c; }
+function iname(c) { if (isPk(c)) return pkName(c); var it = IM[c]; return it ? (alt(it) || itT(it.name)) : c; }
 function ihtml(c, nameFallback) { var it = IM[c]; if (!it) return '<bdi>' + esc(nameFallback || c) + '</bdi>'; var a = alt(it) || (LI ? itT(it.name) : ''); return a && a !== it.name ? '<bdi>' + esc(a) + '</bdi><small class="ar">' + esc(it.name) + '</small>' : '<bdi>' + esc(it.name) + '</bdi>'; }
 /* كتابة الأسماء العربية بحروف اللغة المختارة (أوردو/هندي/بنغالي) — تقريبية للقراءة فقط */
 var TLC = { 'ب': ['ब', 'ব'], 'ت': ['त', 'ত'], 'ث': ['स', 'স'], 'ج': ['ज', 'জ'], 'ح': ['ह', 'হ'], 'خ': ['ख़', 'খ'], 'د': ['द', 'দ'], 'ذ': ['ज़', 'জ'], 'ر': ['र', 'র'], 'ز': ['ज़', 'জ'], 'س': ['स', 'স'], 'ش': ['श', 'শ'], 'ص': ['स', 'স'], 'ض': ['द', 'দ'], 'ط': ['त', 'ত'], 'ظ': ['ज़', 'জ'], 'غ': ['ग़', 'গ'], 'ف': ['फ़', 'ফ'], 'ق': ['क़', 'ক'], 'ك': ['क', 'ক'], 'ل': ['ल', 'ল'], 'م': ['म', 'ম'], 'ن': ['न', 'ন'], 'ه': ['ह', 'হ'], 'و': ['व', 'ওয়'], 'ي': ['य', 'য়'], 'ى': ['य', 'য়'], 'ة': ['त', 'ত'], 'پ': ['प', 'প'], 'گ': ['ग', 'গ'], 'چ': ['च', 'চ'] };
@@ -7323,6 +7351,26 @@ var Demo = (function () {
     bcStock: function (tok, id, undo, reason) {
       var w = wuser(tok); mgr(w); D.bcounts = D.bcounts || []; var c = D.bcounts.find(function (k) { return k.id === String(id || ''); }); if (!c) throw new Error('e_nocount');
       var wh = (D.locations.find(function (l) { return l.group === 'المستودع'; }) || D.locations[0] || {}).code, tm = now(), lnm2 = (D.locations.find(function (l) { return l.code === c.loc; }) || {}).name || c.loc;
+      if (c.cat === PKCAT) {
+        if (c.status !== 'approved') throw new Error('e_countdone'); D.pkAdj = D.pkAdj || [];
+        if (!undo) {
+          if (c.applied && !c.applied.undone) throw new Error('e_countdone');
+          var PB = packLocBal(D, wh), prow = [];
+          bcItems(D, c.cat).forEach(function (k, ix) { if (c.vals[k] === undefined) return; var p = pkName(k), have = PB[p] ? (PB[p][c.loc] || 0) : 0, cnt = Number(c.vals[k]), df = Math.round((cnt - have) * 1000) / 1000;
+            prow.push({ code: k, sys: have, cnt: cnt, diff: df, done: df });
+            if (df) D.pkAdj.push({ id: 'PA' + Date.now() + '_' + ix, at: tm, loc: c.loc, pack: p, qty: df, by: w.name, ref: c.id, sys: have, cnt: cnt }); });
+          (c.appHist = c.appHist || []); if (c.applied) c.appHist.push(c.applied);
+          c.applied = { at: tm, by: w.name, rows: prow, pk: 1 };
+          var psh = prow.filter(function (r) { return r.diff < 0; }), pov = prow.filter(function (r) { return r.diff > 0; });
+          aud(w.name, 'تطبيق جرد الأدوات الاستهلاكية', lnm2 + ' — ' + prow.length + ' صنف · نقص ' + psh.length + ' · زيادة ' + pov.length);
+        } else {
+          needReason(reason); if (!c.applied || c.applied.undone) throw new Error('e_countdone');
+          D.pkAdj.forEach(function (a) { if (a.ref === c.id && !a.undone) a.undone = { at: tm, by: w.name, reason: String(reason).trim() }; });
+          c.applied.undone = { at: tm, by: w.name, reason: String(reason).trim() };
+          aud(w.name, 'تراجع عن جرد الأدوات الاستهلاكية', lnm2 + ' — السبب: ' + String(reason).trim());
+        }
+        save(); return allFor(w);
+      }
       if (c.loc !== wh) throw new Error('e_bcwh'); if (c.status !== 'approved') throw new Error('e_countdone');
       if (!undo) {
         if (c.applied && !c.applied.undone) throw new Error('e_countdone');
@@ -10531,7 +10579,7 @@ function btLinesHTML() {
   CPDEF = 'c'; var L = BT.lines || [];
   var h = '<div class="wide btitems"><span class="lblx">📦 ' + esc(t('btItems')) + '</span><span class="camrow"><input type="search" id="btQ" data-bc="1" autocomplete="off" placeholder="' + esc(t('bcItemPh')) + '" oninput="btQs(this.value)">' + camBtn('btQ') + '</span><div class="bcres" id="btRes"></div>' +
     '<div id="btLines">' + L.map(function (l, i) { return '<div class="btln qrow"><div class="qn"><b>' + esc(l.item) + ' ' + esc(iname(l.item)) + '</b></div>' + cpInputs(l.item, 'btQty', i, l.qty, false, 'btQty(this)') + '<button type="button" class="ghost sm btdel" onclick="btDel(' + i + ')">✕</button></div>'; }).join('') + '</div>' +
-    (L.length ? '' : '<small class="muted">' + esc(t('btItemsHint')) + '</small>') + '</div>';
+    (L.length ? '<div class="prtot prcnt"><span>📦 ' + esc(t('ivCount')) + '</span><b>' + L.length + '</b></div>' : '<small class="muted">' + esc(t('btItemsHint')) + '</small>') + '</div>';
   CPDEF = ''; return h;
 }
 function btRender(kv) {
@@ -12123,16 +12171,17 @@ function prxOpen(o) {
 function prxRender() {
   var b = $('prxBody'); if (!b || !PRX) return;
   b.innerHTML = PRX.lines.map(function (l, i) { var it = IM[l.item] || {}, d0 = prDef(it), per = d0.per, pr = PRX.prices[i], has = pr !== '' && pr !== null && Number(pr) >= 0, wt = prxW(it), qCPtxt = wt ? function (c0, q0) { return num(Math.round(Number(q0) * 1000) / 1000) + ' ' + unitT(it.unit); } : QCPT, pv = has ? (wt ? Math.round(Number(pr) / per * 10000) / 10000 : pr) : '';
-    return '<div class="prl' + (has ? '' : ' warn') + '" id="prl' + i + '"><div class="prtb"><b>' + esc(l.item) + ' ' + esc(IM[l.item] ? iname(l.item) : l.itemName || '') + '</b>' + (l.added || PRX.editAll ? cpInputs(l.item, 'prxQty', i, l.qty || '', false, 'prxQty(this)') + '<button type="button" class="ghost sm" onclick="prxDel(' + i + ')">✕</button>' : '<span class="prq">' + esc(qCPtxt(l.item, l.qty)) + '</span>') + '</div>' + (l.rqty !== undefined ? (l.rqty < l.qty ? '<div class="prw">⚠️ ' + esc(t('btSentRecv', qCPtxt(l.item, l.qty), qCPtxt(l.item, l.rqty))) + '</div>' : '<div class="prok">✅ ' + esc(t('btRecvOk', qCPtxt(l.item, l.rqty))) + '</div>') : '') +
+    return '<div class="prl' + (has ? '' : ' warn') + '" id="prl' + i + '"><div class="prt"><b>' + esc(l.item) + ' ' + esc(IM[l.item] ? iname(l.item) : l.itemName || '') + '</b>' + (l.added || PRX.editAll ? cpInputs(l.item, 'prxQty', i, l.qty || '', false, 'prxQty(this)') + '<button type="button" class="ghost sm" onclick="prxDel(' + i + ')">✕</button>' : '<span class="prq">📦 ' + esc(qCPtxt(l.item, l.qty)) + '</span>') + '</div>' + (l.rqty !== undefined ? (l.rqty < l.qty ? '<div class="prw">⚠️ ' + esc(t('btSentRecv', qCPtxt(l.item, l.qty), qCPtxt(l.item, l.rqty))) + '</div>' : '<div class="prok">✅ ' + esc(t('btRecvOk', qCPtxt(l.item, l.rqty))) + '</div>') : '') +
       '<div class="prw" id="prw' + i + '"' + (has ? ' hidden' : '') + '>⚠️ ' + esc(t('prNoCost')) + '</div>' +
       '<div class="prc"><label><span class="prsrc">' + (d0.src === 'wh' ? '🏭 ' + esc(t('prSrcWh')) : d0.src === 'ref' ? '📋 ' + esc(t('prSrcRef')) : '') + '</span>' + esc(t('prPer', per > 1 && !wt ? bigUT(it) : unitT(it.unit))) + ' <input type="number" min="0" step="any" inputmode="decimal" value="' + esc(pv) + '" oninput="PRX.prices[' + i + ']=' + (wt ? 'this.value===\'\'?\'\':Number(this.value)*' + per : 'this.value') + ';prxTot()"></label><small class="prpc" id="prp' + i + '"></small><b class="prv" id="prv' + i + '"></b></div></div>'; }).join('') +
     (PRX.canAdd ? '<div class="prxadd"><span class="camrow"><input type="search" id="prxQ" data-bc="1" autocomplete="off" placeholder="➕ ' + esc(t('prAdd')) + '" oninput="prxQs(this.value)">' + camBtn('prxQ') + '</span><div class="bcres" id="prxRes"></div></div>' : '') +
-    '<div class="prtot"><span>' + esc(t('prTot')) + '</span><b id="prxTot"></b></div><p class="hint">' + esc(t('prHint')) + '</p>';
+    '<div class="prtot prcnt"><span>📦 ' + esc(t('ivCount')) + '</span><b id="prxCnt"></b></div><div class="prtot"><span>' + esc(t('prTot')) + '</span><b id="prxTot"></b></div><p class="hint">' + esc(t('prHint')) + '</p>';
   prxTot();
 }
 function prxTot() { if (!PRX) return; var tot = 0, miss = 0; PRX.lines.forEach(function (l, i) { var it = IM[l.item] || {}, per = prDef(it).per, pr = PRX.prices[i], has = pr !== '' && pr !== null && Number(pr) >= 0, val = has ? (l.rqty !== undefined ? Number(l.rqty) : (Number(l.qty) || 0)) * Number(pr) / per : 0; if (has) tot += val; else miss++;
-  var e = $('prv' + i); if (e) e.textContent = has ? num(Math.round(val * 100) / 100) : '—'; var w0 = $('prw' + i); if (w0) w0.hidden = has; var r0 = $('prl' + i); if (r0) r0.classList.toggle('warn', !has); var pp = $('prp' + i); if (pp) pp.textContent = has && per > 1 && !prxW(it) ? unitT(it.unit) + ' ' + num(Math.round(Number(pr) / per * 100) / 100) : ''; });
-  var T0 = $('prxTot'); if (T0) T0.textContent = num(Math.round(tot * 100) / 100) + (miss ? ' + ؟' : ''); }
+  var e = $('prv' + i); if (e) e.textContent = has ? t('prLineT') + ': ' + num(Math.round(val * 100) / 100) : '—'; var w0 = $('prw' + i); if (w0) w0.hidden = has; var r0 = $('prl' + i); if (r0) r0.classList.toggle('warn', !has); var pp = $('prp' + i); if (pp) pp.textContent = has && per > 1 && !prxW(it) ? t('prPer', unitT(it.unit)) + ': ' + num(Math.round(Number(pr) / per * 100) / 100) : ''; });
+  var T0 = $('prxTot'); if (T0) T0.textContent = num(Math.round(tot * 100) / 100) + (miss ? ' + ؟' : '');
+  var C0 = $('prxCnt'); if (C0) C0.textContent = PRX.lines.filter(function (l) { return l.item; }).length; }
 function prxQty(el) { var i = Number(el.dataset.i); if (PRX && PRX.lines[i]) { PRX.lines[i].qty = Number(el.value) || 0; if (PRX.editAll && PRX.lines[i].rqty !== undefined) PRX.lines[i].rqty = PRX.lines[i].qty; prxTot(); } }
 function QCPT(k, q) { return qCPtxt(k, q); }
 function prxW(it) { return !!it && /^(كجم|كيلو|kg)$/i.test(String(it.unit || '').trim()) && prDef(it).per > 1; }
@@ -12145,7 +12194,7 @@ function prxAdd(code) { var p0 = prDef(IM[code]).p; PRX.lines.push({ item: Strin
 function btRecv(id, full) {
   var k = (DB.brTrans || []).find(function (x) { return x.id === id; }); if (!k || !k.lines) return;
   if (full) return ask({ title: '✅ ' + t('btRecvFull') + ' — ' + k.id, msg: ln(k.from) + ' ← ' + ln(k.to) + '\n' + k.lines.map(function (l) { return '• ' + (IM[l.item] ? iname(l.item) : l.itemName) + ' × ' + qCPtxt(l.item, l.qty); }).join('\n'), ok: t('btRecvFull') }).then(function (ok) { if (ok) run('brTransOp', ['recv', id, '', { recv: [] }], '✅ ' + t('btRecvDone', id)); });
-  CPDEF = 'c'; var html = '<p class="hint">' + esc(t('btRecvHint')) + '</p>' + k.lines.map(function (l, i) { return '<div class="btln qrow"><div class="qn"><b>' + esc(l.item) + ' ' + esc(IM[l.item] ? iname(l.item) : l.itemName) + '</b><small class="muted">' + esc(t('btSentQ', qCPtxt(l.item, l.qty))) + '</small></div>' + cpInputs(l.item, 'btRq', i, l.qty, false, '') + '</div>'; }).join('') + '<input id="btRNote" placeholder="📝 ' + esc(t('optionalPh')) + '" style="width:100%;margin-top:8px">'; CPDEF = '';
+  CPDEF = 'c'; var html = '<p class="hint">' + esc(t('btRecvHint')) + '</p>' + k.lines.map(function (l, i) { return '<div class="btln qrow"><div class="qn"><b>' + esc(l.item) + ' ' + esc(IM[l.item] ? iname(l.item) : l.itemName) + '</b><small class="muted">' + esc(t('btSentQ', qCPtxt(l.item, l.qty))) + '</small></div>' + cpInputs(l.item, 'btRq', i, l.qty, false, '') + '</div>'; }).join('') + '<div class="prtot prcnt"><span>📦 ' + esc(t('ivCount')) + '</span><b>' + k.lines.length + '</b></div><input id="btRNote" placeholder="📝 ' + esc(t('optionalPh')) + '" style="width:100%;margin-top:8px">'; CPDEF = '';
   ask({ title: '⚠️ ' + t('btRecvShort') + ' — ' + k.id, html: html, ok: t('btRecvConfirm'), collect: function () { var R0 = [], bad = false; k.lines.forEach(function (l, i) { var e = document.querySelector('.btRq[data-i="' + i + '"]'), v = e ? Number(e.value) : NaN; if (!(v >= 0)) bad = true; R0.push(v); }); return bad ? t('btQtyMiss') : { recv: R0, note: ($('btRNote').value || '').trim() }; } })
     .then(function (r) { r = r && r.v; if (r) run('brTransOp', ['recv', id, '', r], '✅ ' + t('btRecvDone', id)); });
 }
@@ -13863,13 +13912,13 @@ function fdRun(id, op) { api('fahdOp', op, { id: id }).then(function (d) { setDB
 function sdBotSet() { var tk = $('sdTok').value.trim(); if (!tk) return; SD.bot = null; api('sanadBot', 'set', { token: tk, url: (typeof API_URL !== 'undefined' ? API_URL : '') }).then(function (r) { SD.bot = { has: true, bot: r.bot, code: r.code, linked: false, lastErr: r.hookErr }; renderSanad(); }).catch(function (e) { SD.bot = { err: tErr(e) }; renderSanad(); }); }
 function sdBotOp(op, x) { api('sanadBot', op, x || {}).then(function (r) { toast(op === 'test' ? (r.text ? '✅ ' + t('sdTxtOk') : '⚠️') + ' · ' + (r.voice ? '🔊 ✅' : '🔊 ⚠️ ' + t('sdVoiceNo')) : '✅'); }).catch(function (e) { toast('⚠️ ' + tErr(e), true); }); }
 /* ===================== 📦 جرد الأقسام (الفروع) ===================== */
-function bcItems(data, cat) { cat = String(cat || '').trim(); if (cat.indexOf('🎲') === 0) { var rc = (data.bcounts || []).find(function (k) { return k.cat === cat; }); return rc && rc.items ? rc.items.map(String) : []; } return (data.items || []).filter(function (i) { return String(i.cat || '').trim() === cat; }).map(function (i) { return String(i.code); }); }
-function bcCats() { var M = {}; (DB.items || []).forEach(function (i) { var c = String(i.cat || '').trim(); if (c) M[c] = (M[c] || 0) + 1; }); return Object.keys(M).sort(function (a, b) { return M[b] - M[a]; }).map(function (c) { return { cat: c, n: M[c] }; }); }
+function bcItems(data, cat) { cat = String(cat || '').trim(); if (cat === PKCAT) return pkTypesD(data).map(function (p) { return 'PK:' + p; }); if (cat.indexOf('🎲') === 0) { var rc = (data.bcounts || []).find(function (k) { return k.cat === cat; }); return rc && rc.items ? rc.items.map(String) : []; } return (data.items || []).filter(function (i) { return String(i.cat || '').trim() === cat; }).map(function (i) { return String(i.code); }); }
+function bcCats() { var M = {}; (DB.items || []).forEach(function (i) { var c = String(i.cat || '').trim(); if (c) M[c] = (M[c] || 0) + 1; }); var O = Object.keys(M).sort(function (a, b) { return M[b] - M[a]; }).map(function (c) { return { cat: c, n: M[c] }; }), np = pkTypesD(DB).length; if (np) O.push({ cat: PKCAT, n: np }); return O; }
 function bcMyLocs() { var L = (DB.locations || []).filter(function (l) { return l.type !== 'مستودع' || isMgr(); }); if (isMgr()) return DB.locations || []; var my = String(ME.locs || '').split(',').filter(Boolean); if (!my.length) return DB.locations || []; return (DB.locations || []).filter(function (l) { return my.indexOf(l.code) > -1; }); }
 function bcStores() { return DB.dpStores || {}; }
-function bcCatL(cat) { cat = String(cat || ''); if (cat.indexOf('🎲') !== 0) return cat; var c = (DB.bcounts || []).find(function (k) { return k.cat === cat; }); return '🎲 ' + t('bkRand') + (c ? ' ' + shortDate(c.startAt) : ''); }
+function bcCatL(cat) { cat = String(cat || ''); if (cat === PKCAT) return t('pkCatL'); if (cat.indexOf('🎲') !== 0) return cat; var c = (DB.bcounts || []).find(function (k) { return k.cat === cat; }); return '🎲 ' + t('bkRand') + (c ? ' ' + shortDate(c.startAt) : ''); }
 function bcStoreOf(loc) { var M = bcStores(); if (M[loc]) return M[loc]; var l = (DB.locations || []).find(function (k) { return k.code === loc; }), n = l ? l.name : ''; return /صفا|صفاء/.test(n) ? '2' : /خضار/.test(n) ? '3' : /عطار/.test(n) ? '5' : /باص/.test(n) ? '4' : /مستودع|رئيسي/.test(n) ? '1' : ''; }
-function bcUnitH(c) { var it = IM[c] || {}, u = String(it.unit || ''), lb = unitT(u) || u; return /كيلو|كجم|كغ/.test(u) ? '⚖️ ' + t('bkKg') : t('bkIn', lb); }
+function bcUnitH(c) { if (isPk(c)) { var pm = packMeta(pkName(c)) || {}, pu = unitT(pm.unit || 'حبة') || pm.unit || 'حبة'; return t('bkIn', pu) + (pm.big && Number(pm.per) > 1 ? ' · ' + unitT(pm.big) + ' = ' + num(pm.per) : ''); } var it = IM[c] || {}, u = String(it.unit || ''), lb = unitT(u) || u; return /كيلو|كجم|كغ/.test(u) ? '⚖️ ' + t('bkKg') : t('bkIn', lb); }
 var BK = { loc: '', cat: '', id: '', tab: 'left', q: '' }, BKV = {}, BKSYNC = null, BKPEND = {};
 function bcLsKey() { return 'tamr-bc-' + BK.loc + '|' + BK.cat; }
 function bcCur() { return (DB.bcounts || []).filter(function (c) { return c.loc === BK.loc && c.cat === BK.cat && (c.status === 'draft' || c.status === 'confirmed'); }).pop() || null; }
@@ -13879,7 +13928,7 @@ function renderBcount() {
   var box = $('v-bcount'); if (!box) return; var L = bcMyLocs();
   if (!BK.loc || !L.some(function (l) { return l.code === BK.loc; })) BK.loc = L.length === 1 ? L[0].code : (L[0] ? L[0].code : '');
   if (BK.cat) return bcOpen();
-  var h = isMgr() ? bcMgrHtml() : '';
+  var h = isMgr() ? bcMgrHtml() + pkRepH() : '';
   h += '<div class="card"><h2>📦 ' + esc(t('bcount')) + '</h2>';
   if (!L.length) return box.innerHTML = h + '<p class="empty">' + esc(t('bkNoLoc')) + '</p></div>';
   h += L.length > 1 ? '<label class="bcsel">🏪 ' + esc(t('bkBranch')) + ' <select onchange="BK.loc=this.value;renderBcount()">' + L.map(function (l) { return '<option value="' + esc(l.code) + '"' + (l.code === BK.loc ? ' selected' : '') + '>' + esc(ln(l.code)) + (bcStoreOf(l.code) ? ' (' + t('bkStoreN', bcStoreOf(l.code)) + ')' : '') + '</option>'; }).join('') + '</select></label>' : '<p class="bcsel">🏪 ' + esc(t('bkBranch')) + ' <b>' + esc(ln(BK.loc)) + '</b></p>';
@@ -13888,7 +13937,7 @@ function renderBcount() {
     (isMgr() || can('count') ? (RA.some(function (c) { return c.status !== 'approved'; }) ? '' : '<button type="button" class="btn" style="margin-top:6px" onclick="bkRandNew()">' + esc(t('bkRandNew')) + '</button>') : '') + '</div><h3 style="margin:14px 0 4px">📦 ' + esc(t('bkFull')) + '</h3>';
   h += bcCats().map(function (o) { var c = bcLast(BK.loc, o.cat), n = c ? Object.keys(c.vals || {}).length : 0, pr = c && c.status === 'draft' ? '<div class="bcbar"><i style="width:' + Math.round(n / o.n * 100) + '%"></i></div>' : '';
     var sub = !c ? t('bkNItems', o.n) : c.status === 'draft' ? t('bkProg', n, o.n) + ' · ' + c.ents.map(nmT).join('، ') + ' · ' + shortDate(c.startAt) : c.status === 'confirmed' ? t('bkConfBy', c.ents.map(nmT).join('، '), shortDate(c.confAt)) : t('bkApprOn', shortDate(c.apprAt));
-    return '<button type="button" class="bccat" onclick="bcPick(' + esc(q(o.cat)) + ')"><div class="bch"><b>' + esc(o.cat) + '</b>' + bcStBadge(c && c.status === 'approved' && Date.now() - new Date(String(c.apprAt).replace(' ', 'T')).getTime() > 30 * 864e5 ? null : c) + '</div>' + pr + '<small class="muted">' + esc(sub) + '</small></button>'; }).join('');
+    return '<button type="button" class="bccat' + (o.cat === PKCAT ? ' pkcat' : '') + '" onclick="bcPick(' + esc(q(o.cat)) + ')"><div class="bch"><b>' + esc(bcCatL(o.cat)) + '</b>' + bcStBadge(c && c.status === 'approved' && Date.now() - new Date(String(c.apprAt).replace(' ', 'T')).getTime() > 30 * 864e5 ? null : c) + '</div>' + pr + '<small class="muted">' + esc(sub) + '</small></button>'; }).join('');
   var OS = (DB.countSessions || []).slice(-30).reverse();
   if (OS.length) h += '<details class="ntsec"><summary>' + esc(t('bkOld')) + ' (' + OS.length + ')</summary>' + OS.map(function (k) { return '<details class="ntsec"><summary><b>' + esc(k.id) + '</b> ' + ctStatus(k) + ' <span class="muted">' + esc(ln(k.loc)) + ' — ' + esc(shortDate(k.date)) + '</span></summary>' + (isMgr() ? ctSesTable(k) : '<p class="muted">' + esc(t('ctLines', (k.lines || []).length)) + '</p>') + '</details>'; }).join('') + '</details>';
   box.innerHTML = h + '</div>';
@@ -13907,14 +13956,14 @@ function bkRandGo() { var n = Number($('bkRN').value) || 8; run('bcOp', ['rand',
 /* ⚖️ المستودع: تطبيق على المخزون — والفروع: مقارنة جرد بجرد */
 function bcApplyH(c) {
   if (!isMgr() || c.status !== 'approved') return '';
-  if (c.loc !== MAINLOC) return bcCmpH(c);
+  if (c.loc !== MAINLOC && c.cat !== PKCAT) return bcCmpH(c);
   var A = c.applied, h = '<div class="tmzCd">';
   if (A && !A.undone) {
     var D0 = (A.rows || []).filter(function (r) { return r.diff; });
     h += '<div class="bch"><b>' + esc(t('bkApplied', shortDate(A.at), nmT(A.by))) + '</b><button type="button" class="ghost sm" onclick="bcUnapply(' + esc(q(c.id)) + ')">' + esc(t('bkUndo')) + '</button></div>';
-    h += D0.length ? '<div class="tbl"><table><thead><tr><th>' + esc(t('item')) + '</th><th>' + esc(t('bkSys')) + '</th><th>' + esc(t('bkCnt')) + '</th><th>' + esc(t('bkDiff')) + '</th><th>' + esc(t('bkDiffV')) + '</th></tr></thead><tbody>' + D0.map(function (r) { var it = IM[r.code] || {}; return '<tr><td class="wrap">' + esc(iname(r.code)) + '</td><td class="n">' + num(r.sys) + '</td><td class="n">' + num(r.cnt) + '</td><td class="n ' + (r.diff > 0 ? 'pos' : 'neg') + '">' + (r.diff > 0 ? '+' : '') + num(r.diff) + '</td><td class="n">' + money(r.diff * (Number(it.cost) || 0)) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="muted">' + esc(t('bkNoDiff')) + '</p>';
+    h += D0.length ? '<div class="tbl"><table><thead><tr><th>' + esc(t('item')) + '</th><th>' + esc(t('bkSys')) + '</th><th>' + esc(t('bkCnt')) + '</th><th>' + esc(t('bkDiff')) + '</th><th>' + esc(t('bkDiffV')) + '</th></tr></thead><tbody>' + D0.map(function (r) { var it = IM[r.code] || {}; return '<tr><td class="wrap">' + esc(iname(r.code)) + '</td><td class="n">' + num(r.sys) + '</td><td class="n">' + num(r.cnt) + '</td><td class="n ' + (r.diff > 0 ? 'pos' : 'neg') + '">' + (r.diff > 0 ? '+' : '') + num(r.diff) + '</td><td class="n">' + (isPk(r.code) ? '—' : money(r.diff * (Number(it.cost) || 0))) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="muted">' + esc(t('bkNoDiff')) + '</p>';
   } else {
-    var codes = bcItems(DB, c.cat), sh = 0, ov = 0, nd = 0; codes.forEach(function (k) { if (c.vals[k] === undefined) return; var st = (DB.stock || []).find(function (s) { return String(s.item) === k && s.loc === c.loc; }), d = Number(c.vals[k]) - (st ? Number(st.qty) || 0 : 0); if (Math.abs(d) > 0.0005) { nd++; if (d < 0) sh++; else ov++; } });
+    var codes = bcItems(DB, c.cat), sh = 0, ov = 0, nd = 0; codes.forEach(function (k) { if (c.vals[k] === undefined) return; var st = isPk(k) ? { qty: ((DB.packLoc || {})[pkName(k)] || {})[c.loc] || 0 } : (DB.stock || []).find(function (s) { return String(s.item) === k && s.loc === c.loc; }), d = Number(c.vals[k]) - (st ? Number(st.qty) || 0 : 0); if (Math.abs(d) > 0.0005) { nd++; if (d < 0) sh++; else ov++; } });
     h += (A && A.undone ? '<small class="muted">' + esc(t('bkUndone', shortDate(A.undone.at), A.undone.reason)) + '</small><br>' : '') + '<button type="button" class="primary" onclick="bcApplyGo(' + esc(q(c.id)) + ',' + nd + ',' + sh + ',' + ov + ')">' + esc(t('bkApply')) + '</button> <small class="muted">' + esc(t('bkApplyMsg', nd, sh, ov)) + '</small>';
   }
   return h + '</div>';
@@ -13961,7 +14010,7 @@ function bkList() {
   var c = bcCur(), codes = bcItems(DB, BK.cat), f = ctNorm(BK.q), rd = c && c.redo ? c.redo : null;
   var L = codes.filter(function (k) { var v = bcVal(c, k); if (BK.tab === 'left' && v !== '') return false; if (BK.tab === 'done' && v === '') return false; return !f || ctKey(k).indexOf(f) > -1 || bcBcHit(k, f); });
   if (rd && BK.tab === 'left') L.sort(function (a, b) { return (rd.indexOf(b) > -1) - (rd.indexOf(a) > -1); });
-  $('bkList').innerHTML = L.length ? L.slice(0, 400).map(function (k) { var v = bcVal(c, k); return '<div class="bcit' + (v !== '' ? ' dn' : '') + (rd && rd.indexOf(k) > -1 ? ' rd' : '') + '" data-c="' + esc(k) + '"><div class="n"><b>' + esc(iname(k)) + '</b><small class="muted"><bdi dir="ltr">#' + esc(k) + '</bdi> · ' + esc(bcUnitH(k)) + '</small></div><input type="number" min="0" step="any" inputmode="decimal" value="' + esc(v) + '" oninput="bkSet(' + esc(q(k)) + ',this.value,this)">' + (v === '' ? '<button type="button" class="bcz" onclick="bkSet(' + esc(q(k)) + ',\'0\',this);">' + esc(t('bkZero')) + '</button>' : '<span class="bcok">✓</span>') + '</div>'; }).join('') : '<p class="empty">' + esc(BK.tab === 'left' && !f ? t('bkAllDone') : t('ctFindNone')) + '</p>';
+  $('bkList').innerHTML = L.length ? L.slice(0, 400).map(function (k) { var v = bcVal(c, k); return '<div class="bcit' + (v !== '' ? ' dn' : '') + (rd && rd.indexOf(k) > -1 ? ' rd' : '') + '" data-c="' + esc(k) + '"><div class="n"><b>' + esc(iname(k)) + '</b><small class="muted">' + (isPk(k) ? '🛒' : '<bdi dir="ltr">#' + esc(k) + '</bdi>') + ' · ' + esc(bcUnitH(k)) + '</small></div><input type="number" min="0" step="any" inputmode="decimal" value="' + esc(v) + '" oninput="bkSet(' + esc(q(k)) + ',this.value,this)">' + (v === '' ? '<button type="button" class="bcz" onclick="bkSet(' + esc(q(k)) + ',\'0\',this);">' + esc(t('bkZero')) + '</button>' : '<span class="bcok">✓</span>') + '</div>'; }).join('') : '<p class="empty">' + esc(BK.tab === 'left' && !f ? t('bkAllDone') : t('ctFindNone')) + '</p>';
 }
 function bcBcHit(k, f) { var it = IM[k] || {}; return [it.barcode, it.ctnBarcode, it.midBarcode].join('|').split(/[|,\s]+/).indexOf(f) > -1; }
 function bcFindGo() { var f = ctNorm(BK.q), hit = bcFind(f), code = hit ? String(hit.it.code) : f; var r = document.querySelector('#bkList .bcit[data-c="' + code + '"]') || document.querySelector('#bkList .bcit'); if (!r && hit) { BK.tab = 'all'; bcOpen(); r = document.querySelector('#bkList .bcit[data-c="' + code + '"]'); } if (r) { var i = r.querySelector('input'); i.focus(); i.select(); r.scrollIntoView({ block: 'center' }); } else toast('⚠️ ' + t('bkNotInCat'), true); }
@@ -13982,7 +14031,7 @@ function bcConfirm() { var c0 = bcCur(); ask({ title: t('bkConfQ', BK.cat), msg:
 var BKVER = {}, BKFIN = {};
 function bcVerifyHtml(c) { return (isMgr() ? '<div class="mrow2" style="margin:0 0 8px"><button type="button" class="ghost" onclick="bcRedo(' + esc(q(c.id)) + ')">🔄 ' + esc(t('bkRedoB')) + '</button></div>' : '') + bcVerifyIn(c); }
 function bcVerifyIn(c) {
-  if (!c.mis) return '<div class="tmzCd">' + esc(t('bkVerHint', c.sample.length, c.ents.map(nmT).join('، '))) + '</div>' + c.sample.map(function (k) { return '<div class="bcit"><div class="n"><b>' + esc(iname(k)) + '</b><small class="muted"><bdi dir="ltr">#' + esc(k) + '</bdi> · ' + esc(bcUnitH(k)) + '</small></div><input type="number" min="0" step="any" inputmode="decimal" value="' + esc(BKVER[k] === undefined ? '' : BKVER[k]) + '" oninput="BKVER[' + esc(q(k)) + ']=this.value"></div>'; }).join('') + '<button type="button" class="primary big" onclick="bcVerify(' + esc(q(c.id)) + ')">🔎 ' + esc(t('bkCheck')) + '</button>';
+  if (!c.mis) return '<div class="tmzCd">' + esc(t('bkVerHint', c.sample.length, c.ents.map(nmT).join('، '))) + '</div>' + c.sample.map(function (k) { return '<div class="bcit"><div class="n"><b>' + esc(iname(k)) + '</b><small class="muted">' + (isPk(k) ? '🛒' : '<bdi dir="ltr">#' + esc(k) + '</bdi>') + ' · ' + esc(bcUnitH(k)) + '</small></div><input type="number" min="0" step="any" inputmode="decimal" value="' + esc(BKVER[k] === undefined ? '' : BKVER[k]) + '" oninput="BKVER[' + esc(q(k)) + ']=this.value"></div>'; }).join('') + '<button type="button" class="primary big" onclick="bcVerify(' + esc(q(c.id)) + ')">🔎 ' + esc(t('bkCheck')) + '</button>';
   var ok = c.sample.length - c.mis.length;
   return '<div class="tmzCd ok2"><div class="bch"><b>✅ ' + esc(t('bkMatch')) + '</b><b>' + ok + ' / ' + c.sample.length + '</b></div></div>' + (c.mis.length ? '<div class="tmzCd warn2"><b>⚠️ ' + esc(t('bkMisT')) + '</b>' + c.mis.map(function (m) { return '<div class="bcit"><div class="n"><b>' + esc(iname(m.code)) + '</b><small class="muted">' + esc(t('bkAB', nmT(c.ents[0]), num(m.a), nmT(ME.name), num(m.b))) + '</small></div><span class="muted">' + esc(t('bkFinal')) + '</span><input type="number" min="0" step="any" inputmode="decimal" value="' + esc(BKFIN[m.code] === undefined ? '' : BKFIN[m.code]) + '" oninput="BKFIN[' + esc(q(m.code)) + ']=this.value"></div>'; }).join('') + '</div>' : '') +
     '<button type="button" class="primary big" onclick="bcApprove(' + esc(q(c.id)) + ')">✅ ' + esc(t('bkApprove')) + '</button>';
@@ -13993,11 +14042,22 @@ function bcApprove(id) { var c = bcCur(), miss = (c.mis || []).filter(function (
 function bcSummary(c) {
   var codes = bcItems(DB, c.cat), E = {}; (c.edits || []).forEach(function (e) { E[e.code] = e; });
   var h = '<div class="tmzCd"><div class="bch"><b>' + esc(ln(c.loc)) + ' — ' + esc(bcCatL(c.cat)) + '</b>' + bcStBadge(c) + '</div><small class="muted">' + esc(t('bkSumL', shortDate(c.startAt), c.confAt ? shortDate(c.confAt) : '—', c.ents.map(nmT).join('، '), c.verifier ? nmT(c.verifier) : '—', codes.length)) + (c.mis ? ' · ' + esc(t('bkVerRes', c.sample.length - c.mis.length, c.sample.length)) : '') + '</small></div>';
-  if (isMgr()) h += '<div class="mrow2" style="margin:8px 0">' + (c.status === 'approved' ? '<button type="button" class="primary" onclick="bcXlsx(' + esc(q(c.id)) + ')">⬇️ ' + esc(t('bkXl', bcStoreOf(c.loc) || '?')) + '</button>' : '') + '<button type="button" class="ghost" onclick="bcRedo(' + esc(q(c.id)) + ')">🔄 ' + esc(t('bkRedoB')) + '</button></div>';
-  h += '<div class="tbl"><table><thead><tr><th>' + esc(t('item')) + '</th><th>' + esc(t('bkQty')) + '</th>' + (isMgr() ? '<th></th>' : '') + '</tr></thead><tbody>' + codes.map(function (k) { var v = c.vals[k], e = E[k]; return '<tr><td class="wrap"><b>' + esc(iname(k)) + '</b><small class="sub2">#' + esc(k) + ' · ' + esc(unitT((IM[k] || {}).unit)) + '</small>' + (e ? '<small class="sub2 neg">✏️ ' + esc(t('bkEdited', e.by, num(e.from), num(e.to), e.reason)) + '</small>' : '') + (c.orig && c.orig[k] !== undefined ? '<small class="sub2">🔎 ' + esc(t('bkFixed', num(c.orig[k]), num(v))) + '</small>' : '') + '</td><td class="n"><b>' + (v === undefined ? '—' : num(v)) + '</b></td>' + (isMgr() && c.status === 'approved' ? '<td><button type="button" class="ghost sm" onclick="bkEdit(' + esc(q(c.id)) + ',' + esc(q(k)) + ')">✏️</button></td>' : isMgr() ? '<td></td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>';
+  if (isMgr()) h += '<div class="mrow2" style="margin:8px 0">' + (c.status === 'approved' && c.cat !== PKCAT ? '<button type="button" class="primary" onclick="bcXlsx(' + esc(q(c.id)) + ')">⬇️ ' + esc(t('bkXl', bcStoreOf(c.loc) || '?')) + '</button>' : '') + '<button type="button" class="ghost" onclick="bcRedo(' + esc(q(c.id)) + ')">🔄 ' + esc(t('bkRedoB')) + '</button></div>';
+  h += '<div class="tbl"><table><thead><tr><th>' + esc(t('item')) + '</th><th>' + esc(t('bkQty')) + '</th>' + (isMgr() ? '<th></th>' : '') + '</tr></thead><tbody>' + codes.map(function (k) { var v = c.vals[k], e = E[k]; return '<tr><td class="wrap"><b>' + esc(iname(k)) + '</b><small class="sub2">' + (isPk(k) ? '🛒 ' + esc(bcUnitH(k)) : '#' + esc(k) + ' · ' + esc(unitT((IM[k] || {}).unit))) + '</small>' + (e ? '<small class="sub2 neg">✏️ ' + esc(t('bkEdited', e.by, num(e.from), num(e.to), e.reason)) + '</small>' : '') + (c.orig && c.orig[k] !== undefined ? '<small class="sub2">🔎 ' + esc(t('bkFixed', num(c.orig[k]), num(v))) + '</small>' : '') + '</td><td class="n"><b>' + (v === undefined ? '—' : num(v)) + '</b></td>' + (isMgr() && c.status === 'approved' ? '<td><button type="button" class="ghost sm" onclick="bkEdit(' + esc(q(c.id)) + ',' + esc(q(k)) + ')">✏️</button></td>' : isMgr() ? '<td></td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>';
   if ((c.hist || []).length) h += '<details class="ntsec"><summary>📜 ' + esc(t('bkHist')) + '</summary>' + c.hist.map(function (x) { return '<div class="muted" style="font-size:12.5px;margin:3px 0">' + esc(shortDate(x.at) + ' — ' + x.by + ' — ' + x.act + (x.reason ? ' — ' + x.reason : '')) + '</div>'; }).join('') + '</details>';
   return h;
 }
+/* 📊 صرف الأدوات الاستهلاكية والهدر (للمدير) */
+var PKRL = '';
+function pkRepH() { if (!pkTypesD(DB).length) return ''; var L = DB.locations || []; if (!PKRL || !L.some(function (l) { return l.code === PKRL; })) PKRL = MAINLOC || (L[0] || {}).code || '';
+  var R = pkRepD(DB, PKRL, MAINLOC), h = '<div class="card"><h2>📊 صرف الأدوات الاستهلاكية</h2><div class="seg pkseg">' + L.map(function (l) { return '<button type="button" class="' + (l.code === PKRL ? 'on' : '') + '" onclick="PKRL=' + esc(q(l.code)) + ';renderBcount()">' + esc(ln(l.code)) + '</button>'; }).join('') + '</div>';
+  if (R.n < 2) return h + '<p class="hint">' + esc(R.n ? '✅ أول جرد مطبّق ' + shortDate(R.last) + ' — هذا نقطة البداية. التقرير يطلع بعد الجرد الجاي.' : 'ما فيه جرد أدوات استهلاكية مطبّق هنا. افتح «🛒 أدوات استهلاكية» تحت، وبعد التدقيق والتعميد اضغط «تطبيق».') + '</p></div>';
+  var br = PKRL !== MAINLOC;
+  h += '<p class="muted" style="margin:4px 0 6px">' + esc('بين جرد ' + shortDate(R.from) + ' وجرد ' + shortDate(R.to) + ' (' + R.days + ' يوم) · ' + (br ? 'الفرع: جرد سابق + استلم − المعدود = انصرف فعلياً' : 'المفروض = جرد سابق + دخل − طلع (تعبئة + نقل)')) + '</p>';
+  h += '<div class="tbl xlt" data-xk="pkrep" data-xt="صرف الأدوات الاستهلاكية"><table><thead><tr><th>الصنف</th><th>جرد سابق</th><th>' + (br ? 'استلم' : 'دخل') + '</th><th>طلع</th><th>المفروض</th><th>المعدود</th><th>' + (br ? 'انصرف' : 'الفرق') + '</th><th>باليوم</th><th>يكفي لـ</th></tr></thead><tbody>' +
+    R.rows.map(function (r) { var cls = r.un > 0.0005 ? (br ? '' : 'neg') : r.un < -0.0005 ? 'pos' : '', tx = Math.abs(r.un) < 0.0005 ? '✓' : r.un > 0 ? (br ? num(r.un) : '−' + num(r.un) + (r.ex ? ' (' + Math.round(r.un / r.ex * 100) + '%)' : '')) : '+' + num(-r.un);
+      return '<tr><td class="wrap"><b>' + esc(r.p) + '</b></td><td class="n">' + num(r.a) + '</td><td class="n">' + num(r.i) + '</td><td class="n">' + num(r.o) + '</td><td class="n">' + num(r.ex) + '</td><td class="n"><b>' + num(r.b) + '</b></td><td class="n ' + cls + '">' + tx + '</td><td class="n">' + (r.pd > 0 ? num(r.pd) : '—') + '</td><td class="n ' + (r.left !== null && r.left < 5 ? 'neg' : '') + '">' + (r.left === null ? '—' : r.left + ' يوم' + (r.left < 5 ? ' ⚠️' : '')) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  return h + '<p class="hint">بعد «تطبيق» الجرد: رصيد النظام يصير على المعدود، والفرق ينسجل باسم المعتمد (وفيه تراجع) — ما ينحذف شي.</p></div>'; }
 function bcMgrHtml() {
   var A = (DB.bcounts || []).slice().sort(function (a, b) { return String(b.upAt || b.startAt) < String(a.upAt || a.startAt) ? -1 : 1; }).slice(0, 30), S = bcStores();
   return '<div class="card"><h2>🗂️ ' + esc(t('bkMgrT')) + '</h2>' + (A.length ? A.map(function (c) { return '<button type="button" class="bccat" onclick="BK.loc=' + esc(q(c.loc)) + ';bcPick(' + esc(q(c.cat)) + ')"><div class="bch"><b>' + esc(ln(c.loc)) + ' — ' + esc(bcCatL(c.cat)) + '</b>' + bcStBadge(c) + '</div><small class="muted">' + esc(c.status === 'approved' ? t('bkApprOn', shortDate(c.apprAt)) + ' · ' + t('bkEndAt', shortDate(c.confAt)) : c.status === 'confirmed' ? t('bkConfBy', c.ents.map(nmT).join('، '), shortDate(c.confAt)) : t('bkProg', Object.keys(c.vals || {}).length, bcItems(DB, c.cat).length)) + '</small></button>'; }).join('') : '<p class="empty">' + esc(t('bkNone')) + '</p>') +
