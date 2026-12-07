@@ -5145,7 +5145,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 324, APP_DATE = '2026-12-08';
+var APP_BUILD = 325, APP_DATE = '2026-12-08';
 var MODE = (typeof location !== 'undefined' && /[?&]demo=1\b/.test(location.search || '')) ? 'demo' : (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
 var WTAG = '', MVT = 'إدخال', TF = 'pending', WLOC = '', CTV = {}, CTX = {}, USERS = [], LSEL = '';
@@ -7804,6 +7804,7 @@ var Demo = (function () {
             if (NR.nrFail) { S.noorQ = { note: a.note || txt, days: Number(a.days) || 7, day: a.day || '', at: now(), n: 0 }; done.push('📣 نور ما قدرت تجهز الحين (' + nrFailT(NR.nrFail) + ') — بعيد المحاولة تلقائياً بعد 10 دقايق وأرسل لك'); noorQ = 1; }
             else if (NR.nrMsg === 'full') { var WT = ((D.noor || {}).posts || []).filter(function (k) { return k.st === 'wait' && k.day >= td; }).slice(0, 7); goNoor = 1; done.push('📣 الأسبوع مجهز من قبل' + (WT.length ? ' — هذي ' + WT.length + ' تنتظر اعتمادك 👇' : ' وكله معتمد ✅') + '\nولو تبغى منشور جديد قل: «نور سوّي منشور عن … يوم …»'); WT.forEach(function (pp) { var cd = nrCard(pp); pend.push({ id: cd.id, _text: cd.text, _btns: cd.buttons, _photo: cd.photo }); }); }
             else { goNoor = 1; done.push('📣 نور جهزت ' + (NR.nrN || 0) + ' منشور' + (NR.nrImgFail ? ' (الصور ما زبطت: ' + nrFailT(NR.nrImgFail) + ')' : ' مع الصور') + ' — تنتظر اعتمادك'); (NR.nrIds || []).forEach(function (id0) { var pp = ((D.noor || {}).posts || []).find(function (k) { return k.id === id0; }); if (pp) { var cd = nrCard(pp); pend.push({ id: cd.id, _text: cd.text, _btns: cd.buttons, _photo: cd.photo }); } }); } }
+          else if (a.type === 'tg') { var tgx = String(a.text || '').trim().slice(0, 3500); if (tgx && typeof __sdSend_ === 'function') { try { __sdSend_('🤝 سند:\n' + tgx); done.push('📨 انرسلت في التليجرام'); } catch (e) { } } }
           else if (a.type === 'salem_pull') { Demo.sanadOp(tok, 'salem', { what: a.what || 'sync' }); done.push('🔗 طلب لسالم'); }
         } catch (e) { done.push('⚠️ ' + (a.t || a.title || a.type) + ': ' + (e.message || e)); } });
       };
@@ -7842,6 +7843,7 @@ var Demo = (function () {
         'لو أمر موارد بشرية (خصم، سلفة، إجازة، دوام، تأخير، غياب، راتب، اعتماد الرواتب) أو سؤال عنها: أضف {"type":"fahd","text":"الأمر بكلامه"} وفهد يجهزه للموافقة — بس fahd لحاله، لا تضيف معه task_add ولا date_add لنفس الموضوع.\n' +
         'لو قال فكرة: سجّلها idea_add بعنوان قصير واضح، واكتب في text تحليل مختصر (الفايدة، التكلفة التقريبية، الخطوات) وحدد owner المناسب.\n' +
         'لو طلب محتوى أو منشورات أو استوري أو تصاميم أو صور للسوشيال أو «خلّ نور…»: أضف {"type":"noor","days":7,"day":"YYYY-MM-DD لو يوم محدد","note":"طلبه بكلامه"} — نور تجهزها بالصور وتعرضها عليه للاعتماد فوراً. لا تسجلها مهمة ولا تقول «بكلم نور»، نفّذ. ولو سأل عن وضع السوشيال جاوب من social.\n' +
+        'لو قال «أرسلها لي في التليجرام/القروب» أو طلب يوصله شي هناك: أضف {"type":"tg","text":"النص كامل"} وينرسل على طول — لا تقول ما أقدر.\n' +
         'لو طلب سحب/مزامنة من ديجيتال برو: salem_pull. لو قال خلصنا مهمة: task_done بالـ id.\n' +
         (hasAudio ? 'فيه رسالة صوتية: اسمعها كاملة وافهمها، واكتب نصها في heard، ورد على اللي قاله فيها بالضبط — لا ترد بملخص المهام إلا لو هو سأل عنها.\n' : '') + 'لا تعيد نفس كلامك السابق؛ رد على الطلب الجديد مباشرة.\n' + 'أرجع JSON فقط: {"heard": "نص الرسالة الصوتية لو فيه صوت، غير كذا فاضي", "reply": ردك القصير المناسب للقراءة بصوت (بدون رموز كثيرة), "actions": [{"type":"task_add","t":"","pr":"hi|n","owner":"","to":"اسم من people أو فاضي","due":"YYYY-MM-DD|"} | {"type":"task_done","id":""} | {"type":"idea_add","title":"","text":"","owner":""} | {"type":"date_add","kind":"iqama|license|violation|payment|other","title":"","who":"","d":"YYYY-MM-DD","amt":0} | {"type":"hr_doc","name":"","name_en":"","idNo":"","match":"","cands":[],"img":0,"f":{"idExp":"","wpExp":"","passNo":"","passExp":"","insExp":"","dlExp":"","erExp":"","travel":""}} | {"type":"salem_pull"}]}\n' +
         (x.prev ? 'كلامه السابق: ' + String(x.prev).slice(0, 300) + '\n' : '') + 'كلام منذر الحين: ' + (txt || (hasAudio ? '(رسالة صوتية مرفقة)' : '(صورة مرفقة)'));
