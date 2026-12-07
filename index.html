@@ -5145,7 +5145,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 321, APP_DATE = '2026-12-06';
+var APP_BUILD = 322, APP_DATE = '2026-12-07';
 var MODE = (typeof location !== 'undefined' && /[?&]demo=1\b/.test(location.search || '')) ? 'demo' : (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
 var WTAG = '', MVT = 'إدخال', TF = 'pending', WLOC = '', CTV = {}, CTX = {}, USERS = [], LSEL = '';
@@ -5695,7 +5695,10 @@ var Demo = (function () {
     return ch;
   }
   function tkEv(T, by, t0, at0) { T.ev = T.ev || []; T.ev.push({ at: at0 || now(), by: by, t: String(t0).slice(0, 300) }); }
-  function tkReadyDo(T, w, x) { var nt = String(x.note || '').trim().slice(0, 1500), lk = String(x.link || '').trim().slice(0, 300); if (!nt) throw new Error('e_reason'); T.stage = 'ready'; T.ready = { at: now(), by: w.name, note: nt, link: lk }; tkEv(T, w.name, '📤 ' + w.name + ' خلّصه وأرسله للاعتماد: ' + nt.slice(0, 120));
+  function tkReadyDo(T, w, x) { var nt = String(x.note || '').trim().slice(0, 1500), lk = String(x.link || '').trim().slice(0, 300); if (!nt) throw new Error('e_reason');
+    /* ℹ️ طلب معلومة (فاتورة، رقم، بيانات): الجواب يوصل منذر على طول ويتقفل بدون اعتماد */
+    if (T.info) { T.stage = 'done'; T.st = 'done'; T.doneAt = now(); T.doneBy = w.name; T.ready = { at: now(), by: w.name, note: nt, link: lk }; tkEv(T, w.name, 'ℹ️ ' + w.name + ' جاوب: ' + nt.slice(0, 120)); aud(w.name, 'سند: جواب طلب معلومة', T.t); var Ri = allFor(w); Ri.sdOut = [{ text: 'ℹ️ ' + T.t + '\n👤 ' + w.name + '\n\n' + nt + (lk ? '\n🔗 ' + lk : '') }]; if (T.from && T.from !== w.name) ntf([T.from], 'ℹ️ ' + String(T.t).slice(0, 80) + ':\n' + nt.slice(0, 600), w.name, 'sanad'); return Ri; }
+    T.stage = 'ready'; T.ready = { at: now(), by: w.name, note: nt, link: lk }; tkEv(T, w.name, '📤 ' + w.name + ' خلّصه وأرسله للاعتماد: ' + nt.slice(0, 120));
     var S = sanadCfg(D), ow = S.cfg.owner; aud(w.name, 'سند: طلب جاهز للاعتماد', T.t); if (T.from && T.from !== w.name && T.from !== ow) ntf([T.from], '📍 طلبك «' + String(T.t).slice(0, 80) + '»: 🟡 تنتظر اعتماد منذر', w.name, 'sanad');
     var R0 = allFor(w); if (ow && ow !== w.name) { ntf([ow], '🟡 جاهز لاعتمادك: ' + T.t, w.name, 'sanad'); } R0.sdOut = [{ text: '🟡 جاهز لاعتمادك:\n📍 ' + T.t + '\n👤 ' + w.name + '\n\n' + nt + (lk ? '\n🔗 ' + lk : ''), buttons: [[{ text: '✅ اعتماد', callback_data: 'G|' + T.id }, { text: '✏️ تعديل', callback_data: 'U|' + T.id }], [{ text: '❌ رفض', callback_data: 'J|' + T.id }, { text: '⏸️ أجّل', callback_data: 'Z|' + T.id }]] }]; return R0; }
   /* 💳 مين دفع الفاتورة: 💼 محفظة علي · 👤 منذر · ⏳ آجل · 🏪 كاش الفرع */
@@ -7719,7 +7722,7 @@ var Demo = (function () {
         else { var no0 = own(x.owner), to9 = String(x.to || '').trim(), toW9 = to9 ? D.workers.find(function (k) { return k.name === to9 && k.active !== 'موقوف'; }) : null; T9.owner = no0 || T9.owner; T9.to = toW9 ? toW9.name : ''; var nm9 = (sanadWho(T9.owner) || {}).n || ''; tkEv(T9, w.name, '🔀 انحوّل لـ ' + (T9.to || nm9 || '—')); if (T9.to) ntf([T9.to], '🤝 انحوّل لك طلب: ' + T9.t, w.name, 'sanad'); }
         if (T9.from && T9.from !== w.name && op !== 'tkMove') ntf([T9.from], '📍 طلبك «' + String(T9.t).slice(0, 80) + '»: ' + TK_ST[tkStage(T9)][0] + ' ' + TK_ST[tkStage(T9)][1] + (nt9 ? '\n💬 ' + nt9 : ''), w.name, 'sanad');
         aud(w.name, 'سند: مرحلة طلب', T9.t + ' ← ' + TK_ST[tkStage(T9)][1]); save(); return allFor(w); }
-      if (op === 'task') { var tx = String(x.t || '').trim().slice(0, 300); if (!tx) throw new Error('e_type'); var to0 = String(x.to || '').trim(), toW = to0 ? D.workers.find(function (k) { return k.name === to0 && k.active !== 'موقوف'; }) : null; var T = { id: id('T'), t: tx, pr: x.pr === 'hi' ? 'hi' : 'n', owner: own(x.owner) || (toW ? '' : sdRoute(tx)), to: toW ? toW.name : '', due: /^\d{4}-\d\d-\d\d$/.test(String(x.due || '')) ? x.due : '', st: 'open', stage: 'work', from: w.name, at: tm, by: w.name, src: String(x.src || 'app'), ev: [] }; S.tasks.push(T); tkEv(T, w.name, '📥 ' + w.name + ' طلبه'); tkEv(T, 'سند', '🔀 سند حوّله لـ ' + (T.to || ((sanadWho(T.owner) || {}).n) || 'منذر')); aud(w.name, 'سند: مهمة جديدة', T.t + (T.pr === 'hi' ? ' 🔴' : '') + (T.to ? ' ← ' + T.to : '')); if (T.to && T.to !== w.name) ntf([T.to], '🤝 مهمة من ' + w.name + ' (عن طريق سند):\n' + (T.pr === 'hi' ? '🔴 ' : '') + T.t + (T.due ? '\n📅 ' + T.due : '') + '\nافتح «سند ← مهامي» ولما تخلّص اضغط ✅', w.name, 'sanad'); save(); var o0 = allFor(w); o0.newId = T.id; return o0; }
+      if (op === 'task') { var tx = String(x.t || '').trim().slice(0, 300); if (!tx) throw new Error('e_type'); var to0 = String(x.to || '').trim(), toW = to0 ? D.workers.find(function (k) { return k.name === to0 && k.active !== 'موقوف'; }) : null; var T = { id: id('T'), t: tx, pr: x.pr === 'hi' ? 'hi' : 'n', owner: own(x.owner) || (toW ? '' : sdRoute(tx)), to: toW ? toW.name : '', due: /^\d{4}-\d\d-\d\d$/.test(String(x.due || '')) ? x.due : '', st: 'open', stage: 'work', from: w.name, at: tm, by: w.name, src: String(x.src || 'app'), ev: [] }; if (x.info || sdIsInfo(tx)) T.info = 1; S.tasks.push(T); tkEv(T, w.name, '📥 ' + w.name + ' طلبه'); tkEv(T, 'سند', '🔀 سند حوّله لـ ' + (T.to || ((sanadWho(T.owner) || {}).n) || 'منذر')); aud(w.name, 'سند: مهمة جديدة', T.t + (T.pr === 'hi' ? ' 🔴' : '') + (T.to ? ' ← ' + T.to : '')); if (T.to && T.to !== w.name) ntf([T.to], '🤝 مهمة من ' + w.name + ' (عن طريق سند):\n' + (T.pr === 'hi' ? '🔴 ' : '') + T.t + (T.due ? '\n📅 ' + T.due : '') + '\nافتح «سند ← مهامي» ولما تخلّص اضغط ✅', w.name, 'sanad'); save(); var o0 = allFor(w); o0.newId = T.id; return o0; }
       else if (op === 'done') { var t1 = findT('tasks'); t1.st = 'done'; t1.stage = 'done'; t1.doneAt = tm; t1.doneBy = w.name; tkEv(t1, w.name, '✅ ' + w.name + ' قفلها'); aud(w.name, 'سند: تمت مهمة', t1.t); if (t1.from && t1.from !== w.name) ntf([t1.from], '📍 طلبك «' + String(t1.t).slice(0, 80) + '»: ✅ انتهى', w.name, 'sanad'); }
       else if (op === 'reopen') { var t2 = findT('tasks'); t2.st = 'open'; (t2.hist = t2.hist || []).push({ at: tm, by: w.name, was: 'done' }); aud(w.name, 'سند: رجّعت مهمة', t2.t); }
       else if (op === 'snooze') { var t3 = findT('tasks'), hh = Math.max(1, Math.min(48, Number(x.h) || 2)); t3.snzMs = Date.now() + hh * 36e5; aud(w.name, 'سند: تأجيل', t3.t + ' — ' + hh + ' ساعة'); }
@@ -7772,7 +7775,7 @@ var Demo = (function () {
       var act = function (A) {
         (A || []).slice(0, 8).forEach(function (a) { try {
           if (!a || !a.type) return;
-          if (a.type === 'task_add') { Demo.sanadOp(tok, 'task', { t: a.t, pr: a.pr, owner: a.owner, to: a.to, due: a.due, src: x.via || 'app' }); done.push('📋 ' + a.t + (a.to ? ' ← ' + a.to : '')); }
+          if (a.type === 'task_add') { Demo.sanadOp(tok, 'task', { t: a.t, pr: a.pr, owner: a.owner, to: a.to, due: a.due, src: x.via || 'app', info: a.info ? 1 : 0 }); done.push('📋 ' + a.t + (a.to ? ' ← ' + a.to : '')); }
           else if (a.type === 'task_done') { var T = S.tasks.find(function (k) { return k.id === a.id && k.st === 'open'; }); if (T) { Demo.sanadOp(tok, 'done', { id: a.id }); done.push('✅ ' + T.t); } }
           else if (a.type === 'idea_add') { Demo.sanadOp(tok, 'idea', { title: a.title, text: a.text, owner: a.owner }); done.push('💡 ' + a.title); }
           else if (a.type === 'date_add') { Demo.sanadOp(tok, 'date', { kind: a.kind, title: a.title, who: a.who, d: a.d, amt: a.amt, note: a.note, src: media.length ? 'photo' : 'chat' }); done.push('📅 ' + a.title + ' ' + (a.who || '') + ' ' + a.d); }
@@ -7824,7 +7827,8 @@ var Demo = (function () {
         contacts: Object.keys(S.contacts || {}),
         docsWaiting: S.pend.filter(function (p) { return p.st === 'new' && !p.kind; }).slice(-12).map(function (p) { return { id: p.id, name: p.name, name_en: p.name_en, idNo: p.idNo }; }),
         inbox: S.inbox.filter(function (r) { return r.st === 'new'; }).map(function (r) { return r.from + ': ' + String(r.text).slice(0, 120); }),
-        social: (function () { try { return nrStatus(D, td); } catch (e) { return null; } })()
+        social: (function () { try { return nrStatus(D, td); } catch (e) { return null; } })(),
+        supInv: sdSupInv(D, td)
       };
       var pr = 'أنت «سند»، مساعد شخصي وسكرتير لمنذر صاحب مؤسسة أبوشرحة للتمور (3 فروع ومستودع في جيزان). تتكلم بلهجة سعودية بيضاء مختصرة ودافئة مثل موظف قريب، بدون مبالغة. المؤسسة في ضائقة مالية وديون، فلا تقترح أشياء مكلفة.\n' +
         'فريقك: ' + st.team.join('، ') + '. وزّع المهام على المختص (owner = المفتاح الإنجليزي). ولو قال «خلّ فلان…» وفلان من people حط اسمه في to (يوصله تنبيه).\n' +
@@ -7832,7 +7836,8 @@ var Demo = (function () {
         'لو فيه صورة وثيقة عامل (إقامة، صفحة العامل في أبشر أعمال، قائمة رخص العمل في قوى، جواز، تأمين طبي، رخصة قيادة): لكل عامل في الصورة أضف hr_doc: name بالعربي كما في الوثيقة، name_en بالإنجليزي لو موجود، idNo رقم الإقامة، match = اسم العامل من staff لو متأكد إنه هو (الأسماء ممكن تختلف بالتهجئة: MD FAYSHAL = فيصل، مد = محمد)، cands = أقرب 3 من staff، img = رقم الصورة (يبدأ من 0)، و f فيها التواريخ بالميلادي YYYY-MM-DD (استخدم الميلادي المكتوب، ولا تحوّل من الهجري إلا لو ما فيه ميلادي): idExp انتهاء الإقامة، wpExp انتهاء رخصة العمل، passNo رقم الجواز، passExp انتهاء الجواز، insExp انتهاء التأمين الطبي، dlExp انتهاء رخصة القيادة، erExp انتهاء الخروج والعودة، travel = in أو out (حالة السفر). التاريخ المكتوب DD/MM/YYYY. لا تحط حقل ما شفته.\n' +
         'لو الوثيقة مو لعامل (مخالفة، فاتورة حكومية، رخصة محل…): استخرج العنوان والاسم والتاريخ بالميلادي والمبلغ وأضفها date_add.\n' +
         'لو قال «أرسلها لفهد/احفظها في ملفاتهم/دخّل بيانات العمال» وهي وثائق عمال: هذا هو hr_doc نفسه — فهد يحفظ المتأكد منه فوراً. ولو طلب يخاطب/يراسل شركة («خاطب هنقرستيشن لفتح حساب»): أضف {"type":"mail","to_name":"اسم الشركة","to_email":"إيميلها لو قاله أو موجود في contacts (وإلا فاضي)","ent":"رقم المؤسسة من ents","subject":"","body":"إيميل رسمي عربي قصير باسم المؤسسة يطلب المطلوب ويذكر إن الأوراق مرفقة","attach":["cr","vat","addr","muni"]} — ما ينرسل إلا بعد موافقته. ولو الأمر للمتجر/سلة/هنقرستيشن/جاهز/كيتا (نزّل منتج، غيّر سعر، تابع الطلبات): task_add مع owner = salman. ولو قال إن وثيقة من docsWaiting هي لعامل معيّن («هذي لفلان»، «حق فلان»، «Unknown هو عابد»): أضف {"type":"hr_assign","id":"رقم الوثيقة من docsWaiting (أو فاضي = آخر وحدة)","worker":"الاسم بالضبط من staff"}. ولو طلب كذا بدون صور: أضف {"type":"hr_save_all"} لحفظ الوثائق المعلقة، وقل له لو فيه وثائق ما وصلتك يرسل صورها. لا تقول إنك سويت شي ما سويته ولا تسجلها مهمة.\n' +
-        'لو أمر موارد بشرية (خصم، سلفة، إجازة، دوام، تأخير، غياب، راتب، اعتماد الرواتب) أو سؤال عنها: أضف {"type":"fahd","text":"الأمر بكلامه"} وفهد يجهزه للموافقة.\n' +
+        'أسئلة المعلومات (فاتورة مورد، مبلغ، آخر فاتورة، الفاتورة ما قبل الأخيرة، نصها، متوسط): جاوب في reply على طول بالأرقام من supInv (last مرتب من الأحدث: [0] الأخيرة، [1] ما قبل الأخيرة، half = نصها حسب نصيحة المرشد). لا تسوي task_add ولا تحولها لأحد ولا تطلب اعتماد. ولو المعلومة مو موجودة في البيانات أبداً: task_add مع "info":true (الجواب يوصله على طول بدون اعتماد).\n' +
+        'لو أمر موارد بشرية (خصم، سلفة، إجازة، دوام، تأخير، غياب، راتب، اعتماد الرواتب) أو سؤال عنها: أضف {"type":"fahd","text":"الأمر بكلامه"} وفهد يجهزه للموافقة — بس fahd لحاله، لا تضيف معه task_add ولا date_add لنفس الموضوع.\n' +
         'لو قال فكرة: سجّلها idea_add بعنوان قصير واضح، واكتب في text تحليل مختصر (الفايدة، التكلفة التقريبية، الخطوات) وحدد owner المناسب.\n' +
         'لو طلب محتوى أو منشورات أو استوري أو تصاميم أو صور للسوشيال أو «خلّ نور…»: أضف {"type":"noor","days":7,"day":"YYYY-MM-DD لو يوم محدد","note":"طلبه بكلامه"} — نور تجهزها بالصور وتعرضها عليه للاعتماد فوراً. لا تسجلها مهمة ولا تقول «بكلم نور»، نفّذ. ولو سأل عن وضع السوشيال جاوب من social.\n' +
         'لو طلب سحب/مزامنة من ديجيتال برو: salem_pull. لو قال خلصنا مهمة: task_done بالـ id.\n' +
@@ -7853,6 +7858,7 @@ var Demo = (function () {
       if (!j && txt && !hasAudio && !media.length && txt.length > 6) { var ow1 = sdTeamPfx(txt) || sdRoute(txt); act([{ type: 'task_add', t: txt.replace(/^(سلمان|ريم|نور|فهد|أمين|امين|راشد)[،,:\s]+/, ''), owner: ow1, pr: /عاجل|ضروري/.test(txt) ? 'hi' : 'n' }]); save(); return { reply: '📋 سجّلتها طلب وحوّلتها لـ ' + (((sanadWho(ow1) || {}).n) || 'منذر') + ' — تابعها في «📍 الطلبات».' + (/^5|429/.test(why) ? '\n(Gemini كان مشغول، فما حللتها بالذكاء)' : ''), done: done }; }
       if (!j) return { reply: (hasAudio ? '🎙️ وصلني صوتك بس ما قدرت أحلله' : '⚠️ ما قدرت أرد') + (why === '429' ? ' — وصلنا حد Gemini، جرّب بعد دقيقة.' : /^5/.test(why) ? ' — خادم Gemini مشغول، أعد الإرسال بعد شوي.' : why === 'net' ? ' — ما فيه اتصال.' : ' — أعد الإرسال' + (hasAudio ? ' أو اكتبها.' : '.')) + ' (' + why + ')', done: done };
       if (hasAudio && j.heard) j.reply = '🎙️ سمعتك تقول: «' + String(j.heard).slice(0, 300) + '»\n\n' + String(j.reply || '');
+      if ((j.actions || []).some(function (a) { return a && a.type === 'fahd'; })) j.actions = j.actions.filter(function (a) { return !a || !(a.type === 'task_add' || a.type === 'date_add') || !/إجاز|اجاز|وصول|عود|رجوع|خصم|سلف|دوام|تأخير|غياب|راتب/.test(String(a.t || a.title || '')); });
       act(j.actions); var ym = td.slice(0, 7); C.use = C.use || {}; C.use[ym] = (C.use[ym] || 0) + 1; save();
       if (sdLost) done.push('⚠️ ' + sdLost + ' وثيقة ما قدرت أقرا اسمها ولا تواريخها — أرسل صورتها أوضح (قريبة وبدون انعكاس)');
       return { reply: String(j.reply || '👍').slice(0, 3500), done: done, mails: mails.map(function (Mm) { return { id: Mm.id, text: '✉️ مسودة إيميل — راجعها:\n📨 إلى: ' + Mm.toName + ' <' + Mm.to + '>\n📌 ' + Mm.subj + '\n\n' + Mm.body + (Mm.att.length ? '\n\n📎 المرفقات: ' + Mm.att.length : '\n\n⚠️ بدون مرفقات (ارفع الأوراق في أمين ← الأوراق)') }; }), voice: hasAudio || /صوت|اسمع/.test(txt), go: goNoor ? 'noor' : '', noorQ: noorQ, pend: (function (L) { var nd = pend.filter(function (p) { return !p._text && p.exact; }).length; if (nd >= 2) L.push({ id: 'all', text: '📦 فيه ' + nd + ' وثيقة متأكد من أصحابها — أحفظها كلها مرة وحدة؟', buttons: [[{ text: '✅ احفظ الكل', callback_data: 'A|all' }]] }); return L; })(pend.map(function (p) { return p._text ? { id: p.id, text: p._text, buttons: p._btns, photo: p._photo || '' } : Object.assign({}, p, { text: sdPendText(D, p), buttons: sdPendBtns(p) }); })) };
@@ -7974,7 +7980,13 @@ var Demo = (function () {
         else if (P.op === 'shift') { var SC = attSchedOf(D.settings), em = {}; Object.keys(SC.emp).forEach(function (k) { em[k] = SC.emp[k]; }); var per = (A.periods || []).filter(function (p) { return p && /^\d\d:\d\d$/.test(p.f) && /^\d\d:\d\d$/.test(p.t); }).map(function (p) { return { f: p.f, t: p.t, loc: (em[nm] && em[nm].A && em[nm].A[0] && em[nm].A[0].loc) || '' }; }); if (!per.length) throw new Error('e_hrdates'); em[nm] = { mode: 'fixed', A: per }; Demo.attSchedSave(tok, { grace: SC.grace, emp: em, fri: SC.fri, late: SC.late, fpr: SC.fpr }); }
         else if (P.op === 'post') Demo.hrOp(tok, 'post', { month: A.month || td.slice(0, 7), names: A.names && A.names.length ? A.names : null });
         else throw new Error('e_type');
-        S = sanadCfg(D); P = S.pend.find(function (k) { return k.id === String(x.id || ''); }); P.st = 'done'; P.done = tm; P.doneBy = w.name; tell(P.say); save(); return ret('✅ تم: ' + P.say);
+        S = sanadCfg(D); P = S.pend.find(function (k) { return k.id === String(x.id || ''); }); P.st = 'done'; P.done = tm; P.doneBy = w.name;
+        /* 🔁 نفس الأمر مكرر في بطاقة ثانية ← تتقفل معه، والتذكيرات المرتبطة (وصول/عودة فلان) تتقفل عشان ما يرجع يذكّرك */
+        var sig = P.op + '|' + JSON.stringify(A); S.pend.forEach(function (k) { if (k !== P && k.kind === 'cmd' && k.st === 'new' && (k.op + '|' + JSON.stringify(k.args || {}) === sig || (/^leave/.test(P.op) && /^leave/.test(k.op) && (k.args || {}).name === nm))) { k.st = 'dup'; k.done = tm; k.doneBy = w.name; k.why = 'نفس أمر ' + P.id; } });
+        if (/^leave/.test(P.op) && nm) { var fn = nm.split(/\s+/)[0], rx = /إجاز|اجاز|وصول|عود|رجوع|يرجع|يوصل/;
+          S.tasks.forEach(function (t) { if (t.st === 'open' && String(t.t).indexOf(fn) > -1 && rx.test(t.t)) { t.st = 'done'; t.stage = 'done'; t.doneAt = tm; t.doneBy = w.name; tkEv(t, 'فهد', '✅ انقفل تلقائياً — فهد نفّذ: ' + P.say); } });
+          S.dates.forEach(function (d) { if (!d.done && !d.off && (String(d.who || '') + ' ' + String(d.title || '')).indexOf(fn) > -1 && rx.test(String(d.title || ''))) { d.done = tm; d.doneBy = w.name; d.why = 'فهد نفّذ: ' + P.say; } }); }
+        tell(P.say); save(); return ret('✅ تم: ' + P.say);
       }
       if (op !== 'ask') throw new Error('e_type');
       var txt = String(x.text || '').trim().slice(0, 2000), media = Array.isArray(x.media) ? x.media.slice(0, 8) : [], hasAudio = media.some(function (m) { return /^audio/.test(m.mime); });
@@ -13453,6 +13465,8 @@ var SANAD_TEAM = [
 function sdUKey(a) { var s0 = String(a || '').replace(/[0-9٠-٩,.%]+/g, '#').slice(0, 60), h = 0; for (var i = 0; i < s0.length; i++) h = (h * 31 + s0.charCodeAt(i)) | 0; return 'U' + (h >>> 0).toString(36); }
 function sdTeamPfx(txt) { var m0 = String(txt || '').trim().match(/^(سلمان|ريم|نور|فهد|أمين|امين|راشد)[،,:\s]/); return m0 ? { 'سلمان': 'salman', 'ريم': 'reem', 'نور': 'noor', 'فهد': 'fahd', 'أمين': 'amin', 'امين': 'amin', 'راشد': 'rashed' }[m0[1]] : ''; }
 /* 🔀 سند يختار المختص من نص الطلب */
+/* ℹ️ طلب معلومة مو شغل: «زودني/أعطني/كم/وش/أبغى أعرف/أرسل لي الفاتورة» */
+function sdIsInfo(t) { t = String(t || ''); return /^(\s*(يا\s*)?\S+[،,:\s]+)?(زودني|زوّدني|أعطني|اعطني|عطني|ابغى اعرف|أبغى أعرف|ابي اعرف|كم|وش|ايش|إيش|متى|مين|هل|أرسل لي|ارسل لي|طلّع لي|طلع لي)/.test(t) && !/(سوّ|سوي|نزّل|نزل|غيّر|غير|عدّل|عدل|صمّم|صمم|انشر|اطبع)\s/.test(t); }
 function sdRoute(txt) { var t0 = String(txt || '');
   if (/سلة|سله|متجر|هنقر|جاهز|كيتا|توصيل الطلبات|منتج.*(أونلاين|اونلاين)/.test(t0)) return 'salman';
   /* المحتوى (صور/مقاطع/إعلانات) يروح لريم لأنها اللي تشتغل لحالها كل ساعة؛ نور تتابع النشر بعد الاعتماد */
@@ -13535,6 +13549,12 @@ function sanadCfg(D0) {
 function sanadWho(k) { var m = SANAD_TEAM.find(function (x) { return x.k === k || x.n === k; }); return m || null; }
 function sanadAge(t0, td) { var n = Math.round((sdParse(td) - sdParse(String(t0.at || td).slice(0, 10))) / 864e5); return n >= 2 ? ' (معلّقة من ' + n + ' يوم)' : ''; }
 /* مواعيد الموظفين من بياناتهم (الإقامة، الجواز، الصحية، العقد) + اللي أضفتها لسند */
+/* 🧾 آخر فواتير كل مورد (للأسئلة المباشرة: «الفاتورة ما قبل الأخيرة للواحة»، «نصها حسب المرشد») */
+function sdSupInv(D0, td) { var from = sdAdd(td, -180), M = {};
+  (D0.invoices || []).forEach(function (x) { if (x.status || x.invType === OB_TYPE || !x.supplier || String(x.date) < from) return; (M[x.supplier] = M[x.supplier] || []).push(x); });
+  return Object.keys(M).map(function (k) { var L = M[k].sort(function (a, b) { return String(a.date) < String(b.date) ? -1 : String(a.date) > String(b.date) ? 1 : (Number(a.id) || 0) - (Number(b.id) || 0); }), T = 0; L.forEach(function (x) { T += Number(x.total) || 0; });
+    return { sup: k, n: L.length, avg: L.length ? Math.round(T / L.length) : 0, last: L.slice(-4).reverse().map(function (x) { return { no: x.id, date: String(x.date).slice(0, 10), total: Math.round(Number(x.total) || 0), half: Math.round((Number(x.total) || 0) / 2), type: x.invType || '', pay: x.payType || '', supInv: x.supInv || '' }; }) }; })
+    .sort(function (a, b) { return a.last[0].date < b.last[0].date ? 1 : -1; }).slice(0, 40); }
 function sanadDates(D0, td) {
   var S = sanadCfg(D0), R = [], K = SD_DOCK;
   (D0.hrEmp || []).forEach(function (e) { K.forEach(function (k) { var d = String(e[k[0]] || '').slice(0, 10); if (/^\d{4}-\d\d-\d\d$/.test(d)) R.push({ id: 'hr|' + e.name + '|' + k[0], kind: k[0] === 'idExp' ? 'iqama' : 'doc', title: k[1], who: e.name, d: d, src: 'hr' }); }); });
