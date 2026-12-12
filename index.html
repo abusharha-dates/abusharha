@@ -1692,6 +1692,8 @@ select.icuNeed{border-color:#D9826B!important;background:#FFF6F2}
 
 .sfdet{margin:4px 0}.sfdet>summary{list-style:none;cursor:pointer;display:inline-block}.sfdet>summary::-webkit-details-marker{display:none}.sfdet[open]>summary .sfchip{outline:2px solid rgba(160,97,47,.35)}.sfdbox{background:rgba(160,97,47,.07);border-radius:10px;padding:6px 10px;margin:4px 0 8px;font-size:13px}.sfdrow{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px dashed rgba(0,0,0,.12)}.sfdrow span{flex:1;min-width:0}.sfdsub{font-weight:700;margin:8px 0 2px}
 @media print{.sfdet>summary .sfchip{outline:none}}
+
+.waov{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}.waov[hidden]{display:none}.wabox{background:var(--card,#fbf7ef);width:min(480px,96vw);height:min(760px,94vh);border-radius:16px;display:flex;flex-direction:column;overflow:hidden}.wahd{display:flex;gap:6px;align-items:center;padding:10px;border-bottom:1px solid var(--line,#e3d6bd)}.wachat{flex:1;overflow:auto;background:#e8ddd0;padding:10px}.wam{max-width:80%;padding:7px 10px;border-radius:12px;margin:6px 0;white-space:pre-wrap;font-size:14px;line-height:1.55;color:#222;width:fit-content}.wam.c{background:#dcf8c6;margin-right:auto}.wam.b{background:#fff;margin-left:auto}.wam small{display:block;font-size:11px;opacity:.6;margin-top:2px}.wahint{font-size:12px;color:#6b5a45;text-align:center;margin:4px 0}.wain{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line,#e3d6bd);align-items:center}.wain input[type=text]{flex:1;min-width:0}
 </style>
 <script>
 (function () { try { var ic = document.querySelector('link[rel=icon]').href, m = { name: 'أبوشرحة للتمور', short_name: 'أبوشرحة', lang: 'ar', dir: 'rtl', display: 'standalone', start_url: location.href.split('#')[0], background_color: document.documentElement.getAttribute('data-ui') === 'v2' ? '#FFFFFF' : '#4e3622', theme_color: document.documentElement.getAttribute('data-ui') === 'v2' ? '#FFFFFF' : '#4e3622', icons: [{ src: ic, sizes: '192x192', type: 'image/png' }, { src: ic, sizes: '512x512', type: 'image/png' }] };
@@ -5148,7 +5150,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 328, APP_DATE = '2026-12-08';
+var APP_BUILD = 329, APP_DATE = '2026-12-08';
 var MODE = (typeof location !== 'undefined' && /[?&]demo=1\b/.test(location.search || '')) ? 'demo' : (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
 var WTAG = '', MVT = 'إدخال', TF = 'pending', WLOC = '', CTV = {}, CTX = {}, USERS = [], LSEL = '';
@@ -5968,7 +5970,7 @@ var Demo = (function () {
     if (!isM) { o.uploads = []; o.dayCost = []; o.obligations = []; o.oblBills = []; o.pfTransfers = w.name === pfWho(D) ? (D.pfTransfers || []) : []; if (w.name !== pfWho(D)) { o.pfSet = []; o.pfSurp = []; o.mzw = []; } o.safeCounts = []; o.imports = []; var myLb = String(w.locs || '').split(',').filter(Boolean); o.brTrans = (o.brTrans || []).filter(function (k) { return k.user === w.name || (k.lines && myLb.indexOf(k.to) > -1 && userCan(w, 'brTrans')); }).slice(-60).map(function (k) { return k.lines ? Object.assign({}, k, { amount: '', lines: k.lines.map(function (l) { var o2 = { item: l.item, itemName: l.itemName, qty: l.qty }; if (l.rqty !== undefined) o2.rqty = l.rqty; return o2; }) }) : k; }); }
     o.countSessions = (o.countSessions || []).filter(function (k) { return isM || k.worker === w.name; }).slice(-150);
     var myBL = isM ? null : String(w.locs || '').split(',').filter(Boolean);
-    delete o.vault; if (!isM) { delete o.debtAdj; delete o.mvNotes; delete o.gdCfg; delete o.isCov; delete o.histM; delete o.aiCfg; delete o.acct; delete o.bankMeta; delete o.mktLog; delete o.sanad; delete o.noor; delete o.prc;  }
+    delete o.vault; if (!isM && o.waSim) o.waSim = o.waSim.filter(function (c) { return c.pend && !c.pend.ans; }).map(function (c) { return { id: c.id, pend: c.pend }; }); if (!isM) { delete o.debtAdj; delete o.mvNotes; delete o.gdCfg; delete o.isCov; delete o.histM; delete o.aiCfg; delete o.acct; delete o.bankMeta; delete o.mktLog; delete o.sanad; delete o.noor; delete o.prc;  }
     else if (D.sanad && D.sanad.cfg && D.sanad.cfg.owner && D.sanad.cfg.owner !== w.name) { var SO = D.sanad; o.sanad = { cfg: { owner: SO.cfg.owner }, tasks: (SO.tasks || []).filter(function (t) { return t.to === w.name; }), inbox: (SO.inbox || []).filter(function (r) { return r.from === w.name; }).map(function (r) { return { id: r.id, kind: r.kind, text: r.text, at: r.at, st: r.st, dec: r.dec }; }), ideas: [], dates: [], day: {}, salem: {} }; }
     try { var dps = (D.settings || []).find(function (x) { return x.key === 'dpStores'; }); o.dpStores = JSON.parse((dps && dps.value) || '{}') || {}; } catch (e) { o.dpStores = {}; }
     o.bcounts = (o.bcounts || []).filter(function (c) { return isM || !myBL.length || myBL.indexOf(c.loc) > -1; }).slice(-300).map(function (c) { if (isM) return c; var en = (c.ents || []).indexOf(w.name) > -1, r = Object.assign({}, c, { hist: [], edits: [] }); if (!en && c.status !== 'draft') r.vals = {}; if (!en && c.mis) r.mis = c.verifier === w.name ? c.mis : []; if (en) { r.ver = {}; r.sample = c.status === 'confirmed' ? [] : c.sample; } else r.ver = {}; if (r.applied) r.applied = { at: r.applied.at, undone: r.applied.undone ? 1 : 0 }; return r; });
@@ -6607,6 +6609,49 @@ var Demo = (function () {
       else throw new Error('e_type');
       save(); return { draft: d0 };
     },
+    /* 💬 تجربة موظف خدمة العملاء (واتساب) — داخل النظام: منذر يكتب كعميل، والفرع يأكد التوفر */
+    waSim: function (tok, op, x) {
+      var w = wuser(tok); mgr(w); x = x || {}; D.waSim = D.waSim || []; var L = D.waSim, tms = Date.now(), tm = now(), o;
+      var conv = function () { var c = L.find(function (k) { return k.id === String(x.id || ''); }); if (!c) throw new Error('e_type'); return c; };
+      var route = function (c, first) { var P = c.pend; if (!P || P.ans) return false; if (!first && tms - P.at < 180000) return false; var tg;
+        if (first) { tg = D.workers.filter(function (k) { return k.active !== 'موقوف' && k.role !== MANAGER_ROLE && k.nologin !== 'نعم' && locsOf(k).indexOf(P.loc) > -1; }).map(function (k) { return k.name; }); if (!tg.length) tg = mgrsN(); }
+        else { tg = D.workers.filter(function (k) { return k.active !== 'موقوف' && (k.role === MANAGER_ROLE || userCan(k, 'trqExec')) && P.sent.indexOf(k.name) < 0; }).map(function (k) { return k.name; }); if (!tg.length) return false; P.tries++; }
+        P.sent = P.sent.concat(tg); P.at = tms; __NGO = 'wa:' + P.id;
+        ntf(tg, '🛒 عميل يسأل (تجربة خدمة العملاء)' + (first ? '' : ' — الفرع ما رد') + '\n' + P.item + (P.qty ? ' — ' + P.qty : '') + '\n📍 ' + lname(P.loc) + '\nمتوفر؟ اضغط الرابط ورد', ''); return true; };
+      var brain = function (c, txt, img) {
+        var C = D.aiCfg || {}, key = typeof __aiSecret_ === 'function' ? __aiSecret_('GEMINI') : '';
+        if (typeof __gemini_ !== 'function' || !key) return { reply: '⚠️ (تجربة) ما قدرت أوصل للذكاء الاصطناعي — جرّب بعدين.' };
+        var cut = sdAdd(tm.slice(0, 10), -90), mv = {}; (D.itemSales || []).forEach(function (r) { if (String(r.date) >= cut) mv[String(r.item)] = (mv[String(r.item)] || 0) + (Number(r.qty) || 0); });
+        var top = D.items.filter(function (i) { return mv[String(i.code)] > 0; }).sort(function (a, b) { return mv[String(b.code)] - mv[String(a.code)]; }).slice(0, 70); if (top.length < 15) top = D.items.slice(0, 120);
+        var BR = D.locations.filter(function (l) { return l.type !== 'مستودع' && l.active !== 'محذوف'; });
+        var pr = 'أنت موظف خدمة عملاء لمحلات أبوشرحة للتمور في جازان. ترد على عميل في الواتساب بلهجة سعودية مهذبة ومختصرة.\n' +
+          'الطريقة: 1) لو سأل عن نوع، اعرض 4-5 أصناف من القائمة (مرتبة من الأكثر مبيعاً) بأرقام 1️⃣ 2️⃣… ولو ما لقى طلبه اطلب منه وصف أو صورة. 2) بعد ما يختار، اسأله عن الوزن أو الحجم. 3) اسأله أي فرع أقرب له إذا ما ذكر. 4) لما يكتمل الصنف والوزن والفرع: قل «لحظة أتأكد لك من الفرع ⏳» وأرجع check.\n' +
+          'ممنوع تقول متوفر أو غير متوفر من عندك — الفرع هو اللي يأكد. لا تذكر السعر إلا إذا سأل، ومن القائمة بس. لو أرسل صورة: اقترح أقرب صنف من القائمة واطلب منه يأكد.\n' +
+          'الفروع (code: الاسم):\n' + BR.map(function (l) { return l.code + ': ' + l.name; }).join('\n') + '\nالأصناف:\n' + top.map(function (i) { return '- ' + i.name + (Number(i.price) > 0 ? ' — ' + i.price + ' ريال' : ''); }).join('\n') +
+          '\nالمحادثة:\n' + c.msgs.slice(-20).map(function (m) { return (m.r === 'c' ? 'العميل: ' : 'أنت: ') + m.t; }).join('\n') +
+          '\nأرجع JSON بس: {"reply":"نص الرد","check":null} أو {"reply":"...","check":{"item":"اسم الصنف من القائمة","qty":"الوزن","loc":"code الفرع"}}';
+        var parts = [{ text: pr }]; if (img) parts.push({ inline_data: { mime_type: 'image/jpeg', data: img.split(',')[1] } });
+        var body = { contents: [{ role: 'user', parts: parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.4, maxOutputTokens: 2048 } }, j = null;
+        [C.model || 'gemini-2.5-flash', 'gemini-2.5-flash'].some(function (m) { var r; try { r = __gemini_(key, m, body); } catch (e) { return false; } if (r.code !== 200) return false;
+          try { var o0 = JSON.parse(r.text), c0 = (o0.candidates || [])[0] || {}, tx = ((c0.content || {}).parts || []).filter(function (p) { return !p.thought; }).map(function (p) { return p.text || ''; }).join('').trim().replace(/^```(json)?|```$/g, '').trim(); j = JSON.parse(tx.slice(tx.indexOf('{'), tx.lastIndexOf('}') + 1)); } catch (e) { j = null; } return !!j; });
+        if (!j || !j.reply) return { reply: '⚠️ (تجربة) ما فهمت الرد — أعد الرسالة.' };
+        var ck = j.check && typeof j.check === 'object' && j.check.item && BR.some(function (l) { return l.code === j.check.loc; }) ? j.check : null; return { reply: String(j.reply).slice(0, 1200), check: ck }; };
+      if (op === 'new') { var c0 = { id: 'C' + tms, at: tm, by: w.name, msgs: [], pend: null }; L.push(c0); if (L.length > 50) L.splice(0, L.length - 50); save(); o = allFor(w); o.waCur = c0.id; return o; }
+      if (op === 'poll') { var c1 = conv(); if (route(c1, false)) save(); o = allFor(w); o.waCur = c1.id; return o; }
+      if (op === 'say') { var c = conv(), txt = String(x.text || '').trim().slice(0, 600), img = typeof x.img === 'string' && /^data:image\/jpeg;base64,/.test(x.img) && x.img.length < 2500000 ? x.img : '';
+        if (!txt && !img) throw new Error('e_reason');
+        c.msgs.push({ r: 'c', t: txt || '📷 صورة', img: img ? 1 : 0, at: tm }); var rp = brain(c, txt, img); c.msgs.push({ r: 'b', t: rp.reply, at: now() });
+        if (rp.check && (!c.pend || c.pend.ans)) { c.pend = { id: 'WA' + tms, item: String(rp.check.item).slice(0, 80), qty: String(rp.check.qty || '').slice(0, 30), loc: String(rp.check.loc), at: tms, sent: [], tries: 0, ans: null }; route(c, true); }
+        if (c.msgs.length > 80) c.msgs.splice(0, c.msgs.length - 80); save(); o = allFor(w); o.waCur = c.id; return o; }
+      throw new Error('e_type');
+    },
+    waAns: function (tok, x) {
+      var w = wuser(tok); x = x || {}; var c = (D.waSim || []).find(function (k) { return k.pend && k.pend.id === String(x.pid || ''); }); if (!c) throw new Error('e_type');
+      var P = c.pend; if (P.ans) throw new Error('e_trqshortdone'); var ok = String(x.ok) === '1';
+      P.ans = ok ? 'yes' : 'no'; P.by = w.name; P.ansAt = now();
+      c.msgs.push({ r: 'b', t: ok ? '✅ متوفر في ' + lname(P.loc) + ' — حياك 🌴' : '❌ للأسف ' + P.item + ' غير متوفر حالياً في ' + lname(P.loc) + '. تبغى أقترح لك بديل قريب؟', at: now(), by: w.name });
+      aud(w.name, 'رد توفر (تجربة خدمة العملاء)', P.item + ' — ' + (ok ? 'متوفر' : 'غير متوفر')); save(); return allFor(w);
+    },
     trqOp: function (tok, op, x, reason) {
       var w = wuser(tok); x = x || {}; var tm = now();
       function get() { var r = D.trq.find(function (k) { return k.id === x.id; }); if (!r) throw new Error('e_notrq'); return r; }
@@ -6615,6 +6660,10 @@ var Demo = (function () {
       function dl(it, loc, q) { if (!isPk(it)) delta(it, loc, q); }
       function iname(it) { return isPk(it) ? pkName(it) : nm(it); }
       function mv(item, from, to, qty, note) { if (isPk(item)) return; D.moves.push({ id: 'M' + Date.now() + Math.floor(Math.random() * 999), date: tm, type: 'نقل', item: item, itemName: nm(item), from: from || '', to: to || '', qty: qty, worker: w.name, note: note, status: '' }); }
+      /* 🔁 طلب نقل جديد للباقي (من قرار المدير على النقص) */
+      function trqNew(from, to, lines, note) { if (!lines.length) return ''; var n = 1; D.trq.forEach(function (k) { n = Math.max(n, Number(String(k.id).replace(/\D/g, '')) + 1); }); var cats = []; lines.forEach(function (l) { var c0 = trqItemCat(l.item, D.items); if (cats.indexOf(c0) < 0) cats.push(c0); });
+        var t0 = { id: 'TR-' + ('000' + n).slice(-4), created: tm, by: w.name, cats: cats, from: from, to: to, note: note, status: 'جديد', lines: lines.map(function (l) { return { item: l.item, itemName: l.itemName, qty: l.qty, sent: '', recv: '' }; }), execBy: '', execAt: '', execNote: '', recvBy: '', recvAt: '', recvNote: '', photo: '', shortage: 0, cancelReason: '' };
+        D.trq.push(t0); __NGO = 'trq:' + t0.id; ntf(trqNtfTo('trqExec', t0), '📦 طلب نقل جديد ' + t0.id + ' (' + note + ') — ' + lname(from) + ' ← ' + lname(to) + '\n' + t0.lines.map(function (l) { return '• ' + l.itemName + ' × ' + l.qty; }).join('\n'), w.name); return t0.id; }
       var r, sum = 0;
       if (op === 'create') {
         needP(w, 'trqReq'); if (!D.prq) D.prq = [];
@@ -6680,10 +6729,10 @@ var Demo = (function () {
       } else if (op === 'short') {
         if (!(w.role === MANAGER_ROLE || userCan(w, 'trqCancel'))) throw new Error('e_noperm');
         if (r.status !== 'مستلم' || !(Number(r.shortage) > 0)) throw new Error('e_trqstate'); if (r.shortRes) throw new Error('e_trqshortdone');
-        var act = x.action === 'return' ? 'return' : 'loss', note = String(x.note || '').trim(); if (note.length < 3) throw new Error('e_reason');
+        var act = x.action === 'return' || x.action === 'resend' ? x.action : 'loss', note = String(x.note || '').trim(); if (note.length < 3) throw new Error('e_reason'); var rsl = [];
         var det = [];
-        r.lines.forEach(function (l) { var d = (Number(l.sent) || 0) - (Number(l.recv) || 0); if (d > 0) { det.push(l.itemName + ' ' + d); if (act === 'return') { dl(l.item, r.from, d); mv(l.item, '', r.from, d, 'طلب نقل ' + r.id + ' — نقص أُرجع إلى ' + lname(r.from)); } } });
-        r.shortRes = { action: act, by: w.name, at: tm, note: note };
+        r.lines.forEach(function (l) { var d = (Number(l.sent) || 0) - (Number(l.recv) || 0); if (d > 0) { det.push(l.itemName + ' ' + d); rsl.push({ item: l.item, itemName: l.itemName, qty: d }); if (act !== 'loss') { dl(l.item, r.from, d); mv(l.item, '', r.from, d, 'طلب نقل ' + r.id + ' — نقص أُرجع إلى ' + lname(r.from)); } } });
+        r.shortRes = { action: act, by: w.name, at: tm, note: note }; if (act === 'resend') r.shortRes.newId = trqNew(r.from, r.to, rsl, 'باقي نقص استلام ' + r.id);
         aud(w.name, act === 'return' ? 'إرجاع نقص نقل' : 'اعتماد نقص نقل كفاقد', r.id + ': ' + det.join('، ') + ' — ' + note);
       } else if (op === 'exec') {
         needP(w, 'trqExec'); if (r.status !== 'جديد') throw new Error('e_trqstate');
@@ -6692,7 +6741,10 @@ var Demo = (function () {
         if (!(sum > 0)) throw new Error('e_trqnone');
         Object.keys(need).forEach(function (it) { var have = qAt(it, r.from); if (need[it] > have) throw new Error('e_noqty|' + have + '|' + r.from); });
         r.lines.forEach(function (l) { l.sent = l._s; delete l._s; if (l.sent > 0) { dl(l.item, r.from, -l.sent); mv(l.item, r.from, '', l.sent, 'طلب نقل ' + r.id + ' — إرسال إلى ' + lname(r.to) + ' (قيد النقل)'); } });
+        var ssq = 0, ssl = []; r.lines.forEach(function (l) { var d0 = Math.round(((Number(l.qty) || 0) - (Number(l.sent) || 0)) * 1000) / 1000; if (d0 > 0) { ssq += d0; ssl.push(l.itemName + ' (' + d0 + ')'); } });
+        if (ssq > 0) { var wy = String(x.why || '').trim(); if (!wy) throw new Error('e_trqwhy'); r.sendShort = Math.round(ssq * 1000) / 1000; r.sendWhy = { why: wy.slice(0, 40), note: String(x.whyNote || '').trim().slice(0, 200), by: w.name, at: tm }; }
         r.status = 'قيد النقل'; r.execBy = w.name; r.execAt = tm; r.execNote = String(x.note || '').trim();
+        if (ssq > 0) { __NGO = 'trqs:' + r.id; ntf(mgrsN().concat(trqNtfTo('trqCancel', r)), '⚠️ نقص في الإرسال — طلب النقل ' + r.id + ' إلى ' + lname(r.to) + '\n' + ssl.join('، ') + '\n🚚 ' + w.name + ': ' + r.sendWhy.why + (r.sendWhy.note ? ' — ' + r.sendWhy.note : ''), w.name); }
         aud(w.name, 'تنفيذ نقل', r.id + ': ' + lname(r.from) + ' ← ' + lname(r.to) + ' — ' + r.lines.map(function (l) { return l.itemName + ' ' + l.sent + '/' + l.qty; }).join('، '));
         __NGO = 'trq:' + r.id; ntf(trqNtfTo('trqRecv', r).concat([r.by]), '📦 طلب النقل ' + r.id + ' في الطريق إلى ' + lname(r.to) + ' — بانتظار الاستلام\nأرسله: ' + w.name + '\n' + r.lines.map(function (l) { return '• ' + l.itemName + ' × ' + l.sent; }).join('\n'), w.name);
       } else if (op === 'recv') {
@@ -6703,7 +6755,22 @@ var Demo = (function () {
         r.lines.forEach(function (l) { l.recv = l._r; delete l._r; if (l.recv > 0) { dl(l.item, r.to, l.recv); mv(l.item, '', r.to, l.recv, 'طلب نقل ' + r.id + ' — استلام من ' + lname(r.from)); } var d = Number(l.sent) - l.recv; if (d > 0) { short += d; sl.push(l.itemName + ' (' + d + ')'); } });
         r.status = 'مستلم'; r.recvBy = w.name; r.recvAt = tm; r.recvNote = String(x.note || '').trim(); r.photo = x.photo.url; r.shortage = Math.round(short * 1000) / 1000;
         aud(w.name, short ? 'استلام نقل بنقص' : 'استلام نقل', r.id + ': في ' + lname(r.to) + (short ? ' — نقص: ' + sl.join('، ') : ' — مطابق'));
-        __NGO = 'trq:' + r.id; ntf([r.by, r.execBy].concat(short ? trqNtfTo('trqCancel', r) : []), (short ? '⚠️ استلام بنقص — طلب النقل ' : '✅ تم استلام طلب النقل ') + r.id + ' في ' + lname(r.to) + '\nاستلمه: ' + w.name + (short ? '\nالنقص: ' + sl.join('، ') : ''), w.name);
+        __NGO = 'trq:' + r.id; ntf([r.by, r.execBy].concat(short ? trqNtfTo('trqCancel', r) : []), (short ? '⚠️ استلام بنقص — طلب النقل ' : '✅ تم استلام طلب النقل ') + r.id + ' في ' + lname(r.to) + '\nاستلمه: ' + w.name + (short ? '\nالنقص: ' + sl.join('، ') + '\n✍️ ' + r.execBy + ': وضّح سبب النقص من «نقل البضاعة»' : ''), w.name);
+      } else if (op === 'why') {
+        /* 🚚 الناقل يوضح سبب النقص في الاستلام */
+        r = get(); if (r.status !== 'مستلم' || !(Number(r.shortage) > 0) || r.shortRes) throw new Error('e_trqstate'); if (w.name !== r.execBy && w.role !== MANAGER_ROLE) throw new Error('e_noperm');
+        var wy2 = String(x.why || '').trim(); if (!wy2) throw new Error('e_trqwhy');
+        r.shortWhy = { why: wy2.slice(0, 40), note: String(x.note || '').trim().slice(0, 200), photo: x.photo && x.photo.url ? x.photo.url : '', by: w.name, at: tm };
+        aud(w.name, 'سبب نقص نقل', r.id + ': ' + r.shortWhy.why + (r.shortWhy.note ? ' — ' + r.shortWhy.note : ''));
+        __NGO = 'trqs:' + r.id; ntf(mgrsN().concat(trqNtfTo('trqCancel', r)), '🚚 ' + w.name + ' وضّح نقص طلب النقل ' + r.id + ': ' + r.shortWhy.why + (r.shortWhy.note ? '\n' + r.shortWhy.note : ''), w.name);
+      } else if (op === 'ssRes') {
+        /* نقص الإرسال: المدير يقرر — يرسل الباقي (طلب نقل جديد) أو يقفله بملاحظة */
+        if (!(w.role === MANAGER_ROLE || userCan(w, 'trqCancel'))) throw new Error('e_noperm');
+        r = get(); if (!(Number(r.sendShort) > 0) || r.sendRes) throw new Error('e_trqshortdone');
+        var ac2 = x.action === 'resend' ? 'resend' : 'close', nt2 = String(x.note || '').trim(); if (ac2 === 'close' && nt2.length < 3) throw new Error('e_reason');
+        var nl = r.lines.filter(function (l) { return (Number(l.qty) || 0) - (Number(l.sent) || 0) > 0; }).map(function (l) { return { item: l.item, itemName: l.itemName, qty: Math.round(((Number(l.qty) || 0) - (Number(l.sent) || 0)) * 1000) / 1000 }; });
+        r.sendRes = { action: ac2, by: w.name, at: tm, note: nt2, newId: ac2 === 'resend' ? trqNew(r.from, r.to, nl, 'باقي نقص ' + r.id) : '' };
+        aud(w.name, ac2 === 'resend' ? 'إرسال باقي نقص نقل' : 'قفل نقص إرسال', r.id + (r.sendRes.newId ? ' ← ' + r.sendRes.newId : '') + (nt2 ? ' — ' + nt2 : ''));
       } else throw new Error('e_type');
       save(); return allFor(w);
     },
@@ -8051,6 +8118,15 @@ var Demo = (function () {
     sanadHour: function (tok, hour, force) {
       var w = wuser(tok); mgr(w); var S = sanadCfg(D), C = S.cfg, td = now().slice(0, 10), h = Math.round(Number(hour) || 0), M = [], dy = S.day[td] = S.day[td] || {};
       var X = sanadState(D, td);
+      /* 🌴 رجوع الموظف من الإجازة (بوت الموارد): قبل بيوم، وكل يوم لو تأخر — ويتقفل لحاله أول ما يسجل حضور */
+      if (h >= 9 && !dy.lvRet) { dy.lvRet = now(); var tm1 = sdAdd(td, 1), MG = mgrsN();
+        var attOf = function (n, from) { return (D.attendance || []).filter(function (a) { return a.name === n && a.type === 'حضور' && !a.void && String(a.date).slice(0, 10) >= from; }).map(function (a) { return String(a.date).slice(0, 10); }).sort()[0] || ''; };
+        (D.hrLeave || []).forEach(function (l) { if (!l.to || l.back || l.off) return; var ret = sdAdd(String(l.to).slice(0, 10), 1); if (ret < sdAdd(td, -45)) return; var b0 = attOf(l.name, ret);
+          if (b0) { l.back = b0; l.late = Math.max(0, Math.round((sdParse(b0) - sdParse(ret)) / 864e5)); return; }
+          if (ret === tm1) __OUT.push({ to: MG, text: '🗓️ ' + l.name + ' يرجع بكرة من الإجازة\nالإجازة: ' + l.from + ' ← ' + l.to + ' (' + (l.type || '') + ')', cat: 'h', go: 'hr' });
+          else if (ret < td) { var late = Math.round((sdParse(td) - sdParse(ret)) / 864e5); __OUT.push({ to: MG, text: '⛔ ' + l.name + ' ما حضر — كان المفروض يرجع ' + ret + ' (متأخر ' + late + ' يوم)\nإذا رجع خله يسجل حضور، وإذا تمددت الإجازة قل لفهد يعدلها.', cat: 'h', go: 'hr' }); } });
+        /* 🚚 نقص استلام ما وضّحه الناقل من يوم */
+        var y1 = sdAdd(td, -1); (D.trq || []).forEach(function (r) { if (r.status === 'مستلم' && Number(r.shortage) > 0 && !r.shortRes && !r.shortWhy && String(r.recvAt || '').slice(0, 10) <= y1) __OUT.push({ to: MG, text: '🚚 ' + (r.execBy || 'الناقل') + ' ما وضّح نقص طلب النقل ' + r.id + ' من يوم أو أكثر', go: 'trqs:' + r.id }); }); }
       /* 🎲 الجرد العشوائي الأسبوعي: كل سبت يطلع 10 أصناف جديدة لكل فرع (من الدورة) */
       if (h >= 9 && !dy.bcRand && new Date(td + 'T12:00:00').getDay() === 6) { dy.bcRand = now(); var wk = sdAdd(td, -6);
         (D.locations || []).forEach(function (l) { if (!(D.bcounts || []).some(function (k) { return k.loc === l.code && k.mode !== 'rand' && k.status === 'approved'; })) return; if ((D.bcounts || []).some(function (k) { return k.loc === l.code && k.mode === 'rand' && String(k.startAt || '').slice(0, 10) > wk; })) return; try { Demo.bcOp(tok, 'rand', { loc: l.code, n: 10 }); } catch (eR) { } }); }
@@ -9584,7 +9660,7 @@ function renderHome() {
   T('dmg', 'dmg', tile('dmg', IC('dmg'), t('tp_dmg'), "goMove('تالف')"));
   T('invoices', 'invoices', tile('', IC('invoices'), t('invoices'), "show('invoices')", mgr ? creditOpen().length + invPendList().length : 0));
   T('tasks', 'tasks', canAssign() ? tile('', IC('tasks'), t('tasksMgr'), "setTF('pending');show('tasks')", pend.length) : tile('', IC('tasks'), t('myTasks'), "setTF('pending');show('tasks')", mine.length));
-  T('where', 'where', tile('', IC('where'), t('where'), "show('where')")); if (!can('where')) T('stockMy', 'where', tile('', IC('where'), t('where'), "show('where')")); T('count', 'bcount', tile('', IC('bcount'), t('bcount'), "show('bcount')", (DB.bcounts || []).filter(function (c) { return c.status === 'confirmed' && (mgr || (c.ents || []).indexOf(ME.name) < 0); }).length));
+  T('where', 'where', tile('', IC('where'), t('where'), "show('where')")); if (isMgr() && !ME.readonly) L.push(['wasim', tile('', '💬', t('waT'), 'waSimOpen()')]); if (!can('where')) T('stockMy', 'where', tile('', IC('where'), t('where'), "show('where')")); T('count', 'bcount', tile('', IC('bcount'), t('bcount'), "show('bcount')", (DB.bcounts || []).filter(function (c) { return c.status === 'confirmed' && (mgr || (c.ents || []).indexOf(ME.name) < 0); }).length));
   T('log', 'log', tile('', IC('log'), t('log'), "show('log')")); T('items', 'items', tile('', IC('items'), t('items'), "show('items')"));
   T('purch', 'purch', tile('', IC('purch'), t('purch'), "show('purch')", mgr ? puPending().length : 0)); if (can('convert') || can('bconv') || can('bconvRev')) L.push(['convert', tile('', IC('convert'), t('convert'), "show('convert')", can('bconvRev') ? bcPendN() : 0)]);
   T('expenses', 'expenses', tile('', IC('expenses'), t('expenses'), "show('expenses')")); T('maint', 'maint', tile('', IC('maint'), t('maint'), "show('maint')"));
@@ -12276,11 +12352,36 @@ function goTo(g) {
   if (k === 'trq' && allowed('trq')) { var r = (DB.trq || []).find(function (x) { return x.id === id; }), act = r && trqMine().indexOf(r) > -1; show('trq'); TRQ_TAB = act ? 'act' : trqSimple() ? 'mine' : (r && (r.status === 'مستلم' || r.status === 'ملغى') ? 'hist' : 'open'); TRQ_OPEN = act ? id : ''; TRQ_SHORT = false; renderTrq(); var c = act ? null : document.querySelector('[data-trq="' + id + '"]'); if (c) c.scrollIntoView({ block: 'center' }); return; }
   if (k === 'bt' && allowed('trq')) { show('trq'); TRQ_TAB = 'bt'; renderTrq(); return; }
   if (k === 'prq' && allowed('trq')) { show('trq'); TRQ_TAB = 'prq'; PRQ_ST = 'open'; renderTrq(); return; }
+  if (k === 'wa') { waAnsOpen(id); return; }
+  if (k === 'hr' && allowed('hr')) { show('hr'); return; }
+  if (k === 'trqs' && allowed('trq')) { show('trq'); TRQ_TAB = trqSimple() ? 'mine' : 'short'; renderTrq(); return; }
   if (k === 'tasks' && allowed('tasks')) { setTF('pending'); show('tasks'); return; }
   if (['close', 'expenses', 'recv', 'convert', 'maint'].indexOf(k) > -1 && allowed(k)) { show(k); return; }
   show('home');
 }
 /* 🚚 العامل (مو مدير ولا منفّذ مستودع): تبويبين بس */
+/* 💬 تجربة خدمة العملاء */
+var WA = { id: '', poll: null, busy: 0, img: '', pend: '' };
+function waConv() { return (DB.waSim || []).find(function (c) { return c.id === WA.id; }) || null; }
+function waSimOpen() { var ov = $('waOv'); if (!ov) { ov = document.createElement('div'); ov.id = 'waOv'; ov.className = 'waov'; document.body.appendChild(ov); } ov.hidden = false; if (!WA.id || !waConv()) { var L = DB.waSim || []; WA.id = L.length ? L[L.length - 1].id : ''; } if (!WA.id) waNew(); else waRender(); waPollOn(); }
+function waClose() { var ov = $('waOv'); if (ov) ov.hidden = true; clearInterval(WA.poll); WA.poll = null; }
+function waNew() { api('waSim', 'new', {}).then(function (d) { DB.waSim = d.waSim; WA.id = d.waCur; waRender(); }).catch(function (e) { toast('⚠️ ' + tErr(e), true); }); }
+function waPick(id) { WA.id = id; waRender(); }
+function waImg(inp) { var f = inp.files && inp.files[0]; inp.value = ''; if (!f) return; resizePhoto(f, function (p) { WA.img = p.url; waRender(); }, function () { toast('⚠️ ' + t('e_photo'), true); }); }
+function waSend() { var i = $('waIn'), tx = i ? i.value.trim() : ''; if ((!tx && !WA.img) || WA.busy) return; var img = WA.img; WA.img = ''; WA.busy = 1; WA.pend = tx || '📷'; waRender();
+  api('waSim', 'say', { id: WA.id, text: tx, img: img }).then(function (d) { WA.busy = 0; WA.pend = ''; DB.waSim = d.waSim; waRender(); }).catch(function (e) { WA.busy = 0; WA.pend = ''; toast('⚠️ ' + tErr(e), true); waRender(); }); }
+function waPollOn() { clearInterval(WA.poll); WA.poll = setInterval(function () { var ov = $('waOv'), c = waConv(); if (!ov || ov.hidden || !c || !c.pend || c.pend.ans || WA.busy) return; api('waSim', 'poll', { id: WA.id }).then(function (d) { DB.waSim = d.waSim; waRender(); }).catch(function () { }); }, 6000); }
+function waRender() { var ov = $('waOv'); if (!ov) return; var c = waConv(), L = (DB.waSim || []).slice().reverse(), M = c ? c.msgs : [], P = c && c.pend;
+  var h = '<div class="wabox"><div class="wahd"><b style="flex:1">💬 ' + esc(t('waT')) + '</b><button type="button" class="btn sm" onclick="waNew()">🔄 ' + esc(t('waNew')) + '</button><button type="button" class="ghost sm" onclick="waClose()">✕</button></div>' +
+    (L.length > 1 ? '<div style="padding:4px 10px"><select onchange="waPick(this.value)" style="width:100%">' + L.map(function (k, i) { return '<option value="' + esc(k.id) + '"' + (k.id === WA.id ? ' selected' : '') + '>' + esc(t('waConvN', L.length - i, shortDate(k.at), k.msgs.length)) + '</option>'; }).join('') + '</select></div>' : '') +
+    '<div class="wachat" id="waChat"><p class="wahint">' + esc(t('waHint')) + '</p>' + M.map(function (m) { return '<div class="wam ' + m.r + '">' + esc(m.t) + '<small>' + esc(String(m.at).slice(11, 16)) + (m.by ? ' · ' + esc(nmT(m.by)) : '') + '</small></div>'; }).join('') +
+    (WA.pend ? '<div class="wam c">' + esc(WA.pend) + '</div><div class="wam b">…</div>' : '') +
+    (P && !P.ans ? '<p class="wahint">⏳ ' + esc(t('waWait', P.item, ln(P.loc), P.sent.map(nmT).join('، '))) + '</p>' : '') + '</div>' +
+    (WA.img ? '<div style="padding:4px 10px"><img src="' + esc(WA.img) + '" style="max-height:70px;border-radius:8px"> <button type="button" class="ghost sm" onclick="WA.img=\'\';waRender()">✕</button></div>' : '') +
+    '<div class="wain"><label class="btn sm" style="margin:0">📷<input type="file" accept="image/*" hidden onchange="waImg(this)"></label><input type="text" id="waIn" placeholder="' + esc(t('waPh')) + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();waSend()}"' + (WA.busy ? ' disabled' : '') + '><button type="button" class="primary sm" onclick="waSend()"' + (WA.busy ? ' disabled' : '') + '>' + esc(t('waSend')) + '</button></div></div>';
+  ov.innerHTML = h; var ch = $('waChat'); if (ch) ch.scrollTop = ch.scrollHeight; if (!WA.busy) { var ii = $('waIn'); if (ii) ii.focus(); } }
+function waAnsOpen(pid) { var c = (DB.waSim || []).find(function (k) { return k.pend && k.pend.id === pid; }); if (!c) return toast('⚠️ ' + t('waGone'), true);
+  ask({ title: '🛒 ' + t('waAskT'), msg: c.pend.item + (c.pend.qty ? ' — ' + c.pend.qty : '') + ' · 📍 ' + ln(c.pend.loc), pick: [['1', '✅ ' + t('waYes')], ['0', '❌ ' + t('waNo')]] }).then(function (r) { if (!r) return; run('waAns', [{ pid: pid, ok: r.v }], '✅ ' + t('waThx')); }); }
 function trqSimple() { return !isMgr() && !can('trqExec'); }
 function ieRcCalc() { var h = $('ieRcH'); if (!h) return; var c = Number($('ieRC').value), n = Number($('ieBN').value), bu = $('ieBU').value, u = unitT($('ieU').value);
   if ($('ieRC').value === '' || !(c >= 0)) { h.textContent = t('refCtnHint'); return; }
@@ -14075,10 +14176,10 @@ function bcCmpH(c) {
     if (c.vals[k] === undefined) return;
     var pv = (DB.bcounts || []).filter(function (o) { return o.id !== c.id && o.loc === c.loc && o.status === 'approved' && String(o.confAt || '') < at && o.vals && o.vals[k] !== undefined; }).sort(function (a, b) { return String(a.confAt) < String(b.confAt) ? -1 : 1; }).pop();
     if (!pv) return; anyPrev = true; var t0 = String(pv.confAt), d0 = t0.slice(0, 10), d1 = at.slice(0, 10);
-    var rc = 0; (DB.moves || []).forEach(function (m) { if (String(m.item) === k && String(m.date) > t0 && String(m.date) <= at && m.type !== 'تسوية جرد') { if (m.to === c.loc) rc += Number(m.qty) || 0; if (m.from === c.loc) rc -= Number(m.qty) || 0; } });
+    var rc = 0, ri = 0; (DB.moves || []).forEach(function (m) { if (String(m.item) === k && String(m.date) > t0 && String(m.date) <= at && m.type !== 'تسوية جرد') { var q0 = (m.to === c.loc ? 1 : 0) - (m.from === c.loc ? 1 : 0); q0 *= Number(m.qty) || 0; rc += q0; if (m.type === 'إدخال' || m.type === 'مرتجع') ri += q0; } });
     var out = Number(pv.vals[k]) + rc - Number(c.vals[k]), sold = null;
     var d1b = sdAdd(d1, -1), key = c.loc + '|' + d0 + '|' + d1b, Q = BKIS[key]; if (d1b < d0) sold = 0; else if (Q && Q !== 'loading') { var qq = ((Q.data || {})[c.loc] || {})[k]; sold = qq ? Number(qq[0]) || 0 : 0; if (!Q.cov.days && !Q.cov.months.length) S = []; } else need[key] = [c.loc, d0, d1b];
-    rows.push({ k: k, pv: Number(pv.vals[k]), rc: rc, cur: Number(c.vals[k]), out: out, sold: sold, ex: sold === null ? null : Number(pv.vals[k]) + rc - sold });
+    rows.push({ k: k, pv: Number(pv.vals[k]), rc: rc, ri: ri, rt: rc - ri, cur: Number(c.vals[k]), out: out, sold: sold, ex: sold === null ? null : Number(pv.vals[k]) + rc - sold });
   });
   var h = '<div class="tmzCd"><b>' + esc(t('bkCmpT')) + '</b><small class="muted" style="display:block">' + esc(t('bkCmpH')) + '</small>';
   if (!anyPrev) return h + '<p class="muted">' + esc(t('bkNoPrev')) + '</p></div>';
@@ -14087,7 +14188,7 @@ function bcCmpH(c) {
   var lv = function (r) { return r.sold === null ? 0 : (r.out - r.sold) * (Number((IM[r.k] || {}).cost) || 1); };
   rows.sort(function (a, b) { return Math.abs(lv(b)) - Math.abs(lv(a)); });
   var nOk = rows.filter(function (r) { return r.ex !== null && Math.abs(r.cur - r.ex) < 0.0005; }).length, nBad = rows.filter(function (r) { return r.ex !== null && Math.abs(r.cur - r.ex) >= 0.0005; }).length;
-  return h + '<p style="margin:6px 0"><b class="amt-pos">✅ ' + esc(t('bkMatchN', nOk)) + '</b> · <b class="' + (nBad ? 'amt-neg' : '') + '">❌ ' + esc(t('bkDiffN', nBad)) + '</b></p><div class="tbl xlt"><table><thead><tr><th>' + esc(t('item')) + '</th><th>' + esc(t('bkPrev')) + '</th><th>+' + esc(t('bkRecv')) + '</th><th>−' + esc(t('bkSold')) + '</th><th>' + esc(t('bkExp')) + '</th><th>' + esc(t('bkCnt')) + '</th><th>' + esc(t('bkDiff')) + '</th></tr></thead><tbody>' + rows.map(function (r) { var df = r.ex === null ? null : r.cur - r.ex, it = IM[r.k] || {}; return '<tr><td class="wrap">' + esc(iname(r.k)) + '</td><td class="n">' + num(r.pv) + '</td><td class="n">' + num(r.rc) + '</td><td class="n">' + (r.sold === null ? '—' : num(r.sold)) + '</td><td class="n">' + (r.ex === null ? '—' : num(r.ex)) + '</td><td class="n"><b>' + num(r.cur) + '</b></td><td class="n ' + (df !== null && df < -0.0005 ? 'neg' : '') + '">' + (df === null ? '—' : Math.abs(df) < 0.0005 ? '✅' : (df > 0 ? '+' : '') + num(df) + (it.cost ? '<small class="sub2">' + money(df * it.cost) + '</small>' : '')) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+  return h + '<p style="margin:6px 0"><b class="amt-pos">✅ ' + esc(t('bkMatchN', nOk)) + '</b> · <b class="' + (nBad ? 'amt-neg' : '') + '">❌ ' + esc(t('bkDiffN', nBad)) + '</b></p><div class="tbl xlt"><table><thead><tr><th>' + esc(t('item')) + '</th><th>' + esc(t('bkPrev')) + '</th><th>+🧾 ' + esc(t('bkInvC')) + '</th><th>+🔁 ' + esc(t('bkTrC')) + '</th><th>−' + esc(t('bkSold')) + '</th><th>' + esc(t('bkExp')) + '</th><th>' + esc(t('bkCnt')) + '</th><th>' + esc(t('bkDiff')) + '</th></tr></thead><tbody>' + rows.map(function (r) { var df = r.ex === null ? null : r.cur - r.ex, it = IM[r.k] || {}; return '<tr><td class="wrap">' + esc(iname(r.k)) + '</td><td class="n">' + num(r.pv) + '</td><td class="n">' + num(r.ri) + '</td><td class="n">' + num(r.rt) + '</td><td class="n">' + (r.sold === null ? '—' : num(r.sold)) + '</td><td class="n">' + (r.ex === null ? '—' : num(r.ex)) + '</td><td class="n"><b>' + num(r.cur) + '</b></td><td class="n ' + (df !== null && df < -0.0005 ? 'neg' : '') + '">' + (df === null ? '—' : Math.abs(df) < 0.0005 ? '✅' : (df > 0 ? '+' : '') + num(df) + (it.cost ? '<small class="sub2">' + money(df * it.cost) + '</small>' : '')) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
 }
 function bcPick(cat) { BK.cat = cat; BK.tab = 'left'; BK.q = ''; var c = bcCur(); BK.id = c ? c.id : ''; BKV = {}; try { BKV = JSON.parse(localStorage.getItem(bcLsKey()) || '{}') || {}; } catch (e) { BKV = {}; } renderBcount(); window.scrollTo(0, 0); }
 function bcBack() { bcFlush(); BK.cat = ''; renderBcount(); }
@@ -16381,7 +16482,7 @@ function hrLeaveView() {
     '<button class="primary big" onclick="hrAddLeave()">' + esc(t('hrLeaveNew')) + '</button>';
   var L = (DB.hrLeave || []).slice().sort(function (a, b) { return a.from < b.from ? 1 : -1; }).slice(0, 150);
   h += L.length ? '<div class="tbl" style="margin-top:14px"><table><thead><tr><th>' + esc(t('employee')) + '</th><th>' + esc(t('hrLeaveType')) + '</th><th>' + esc(t('hrFrom')) + '</th><th>' + esc(t('hrTo')) + '</th><th>' + esc(t('daysUnit')) + '</th><th>' + esc(t('hrNote')) + '</th><th></th></tr></thead><tbody>' + L.map(function (l) {
-    return '<tr><td><b><bdi>' + esc(l.name) + '</bdi></b></td><td><span class="st ' + (l.type === 'بدون راتب' ? 'bad' : l.type === 'مرضية' ? 'cold' : 'ok') + '">' + esc(v(l.type)) + '</span></td><td>' + esc(l.from) + '</td><td>' + esc(l.to) + '</td><td class="n">' + num(l.days) + '</td><td class="wrap"><small>' + esc(l.note || '—') + '</small></td><td><button class="ghost sm" onclick="hrDel(\'leaveDel\',' + q(l.id) + ',\'hrLeaveDelQ\')">✕</button></td></tr>';
+    return '<tr><td><b><bdi>' + esc(l.name) + '</bdi></b></td><td><span class="st ' + (l.type === 'بدون راتب' ? 'bad' : l.type === 'مرضية' ? 'cold' : 'ok') + '">' + esc(v(l.type)) + '</span></td><td>' + esc(l.from) + '</td><td>' + esc(l.to) + (l.back ? '<small class="sub2 ' + (l.late ? 'neg' : '') + '">↩️ ' + esc(t('hrBack', l.back)) + (l.late ? ' · ' + esc(t('hrLate', l.late)) : '') + '</small>' : '') + '</td><td class="n">' + num(l.days) + '</td><td class="wrap"><small>' + esc(l.note || '—') + '</small></td><td><button class="ghost sm" onclick="hrDel(\'leaveDel\',' + q(l.id) + ',\'hrLeaveDelQ\')">✕</button></td></tr>';
   }).join('') + '</tbody></table></div>' : '<p class="empty">' + esc(t('hrNoLeave')) + '</p>';
   var aK = Object.keys(annual);
   if (aK.length) h += '<h3 class="subh">' + esc(t('hrLeaveBal')) + ' (' + yr + ')</h3><div>' + aK.map(function (k) { return '<span class="chip"><bdi>' + esc(k) + '</bdi>: <b>' + num(annual[k]) + '</b> ' + esc(t('daysUnit')) + '</span>'; }).join(' ') + '</div>';
@@ -16661,22 +16762,25 @@ function renderProfit() {
 
 var TRQ_Q = {}, TRQ_OPEN = '', TRQ_PH = null, TRQ_TAB = 'act';
 function trqAll() { return (DB.trq || []).slice().sort(function (a, b) { return a.created < b.created ? 1 : -1; }); }
-function trqShorts() { return trqAll().filter(function (r) { return r.status === 'مستلم' && Number(r.shortage) > 0; }); }
+function trqShorts() { return trqAll().filter(function (r) { return (r.status === 'مستلم' && Number(r.shortage) > 0) || (Number(r.sendShort) > 0 && r.status !== 'ملغى'); }); }
+function trqShOpen(r) { return (Number(r.shortage) > 0 && r.status === 'مستلم' && !r.shortRes) || (Number(r.sendShort) > 0 && !r.sendRes); }
 function trqCanResolve() { return (isMgr() || can('trqCancel')) && !ME.readonly; }
 function trqShortView(L) {
   if (!L.length) return '<div class="card"><p class="empty">' + esc(t('trqNoShort')) + '</p></div>';
   var rows = [];
-  L.forEach(function (r) { r.lines.forEach(function (l) { var d = (Number(l.sent) || 0) - (Number(l.recv) || 0); if (d > 0) rows.push({ r: r, l: l, d: d }); }); });
+  L.forEach(function (r) { r.lines.forEach(function (l) { var d0 = (Number(l.qty) || 0) - (Number(l.sent) || 0); if (Number(r.sendShort) > 0 && d0 > 0) rows.push({ r: r, l: l, d: d0, ss: 1 }); var d = r.status === 'مستلم' ? (Number(l.sent) || 0) - (Number(l.recv) || 0) : 0; if (d > 0) rows.push({ r: r, l: l, d: d }); }); });
   var h = '<div class="card"><h2>' + esc(t('trqT_short')) + '</h2><p class="hint">' + esc(t('trqShortHint')) + '</p><div class="tbl"><table><thead><tr><th>' + esc(t('date')) + '</th><th>#</th><th>' + esc(t('item')) + '</th><th>' + esc(t('from')) + '</th><th>' + esc(t('to')) + '</th><th>' + esc(t('trqSentQ')) + '</th><th>' + esc(t('trqRecvQ')) + '</th><th>' + esc(t('trqShort')) + '</th><th>' + esc(t('trqExecBy')) + '</th><th>' + esc(t('trqRecvBy')) + '</th><th>' + esc(t('status')) + '</th></tr></thead><tbody>' +
     rows.map(function (x, i) {
-      var r = x.r, first = i === 0 || rows[i - 1].r !== r, res = r.shortRes;
-      return '<tr><td>' + esc(shortDate(r.recvAt)) + '</td><td class="ivact"><b>' + esc(r.id) + '</b>' + (first && (r.photo || (!res && trqCanResolve())) ? '<div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap">' + (r.photo ? '<button class="btn sm" onclick="showPhoto(' + q(r.photo) + ')">📷</button>' : '') + (!res && trqCanResolve() ? '<button class="primary sm" onclick="trqShort(' + q(r.id) + ',\'return\')">' + esc(t('trqSRBtnReturn')) + '</button><button class="ghost sm" onclick="trqShort(' + q(r.id) + ',\'loss\')">' + esc(t('trqSRBtnLoss')) + '</button>' : '') + '</div>' : '') + '</td><td class="wrap">' + trqLbl(x.l.item, x.l.itemName) + '</td><td>' + esc(ln(r.from)) + '</td><td>' + esc(ln(r.to)) + '</td><td class="n">' + qCP(IM[x.l.item], x.l.sent) + '</td><td class="n">' + qCP(IM[x.l.item], x.l.recv) + '</td><td class="n"><b class="amt-neg">' + qCP(IM[x.l.item], x.d) + '</b></td><td><bdi>' + esc(r.execBy) + '</bdi></td><td><bdi>' + esc(r.recvBy) + '</bdi></td>' +
-        '<td class="wrap">' + (res ? '<span class="st ' + (res.action === 'return' ? 'ok' : 'bad') + '">' + esc(t(res.action === 'return' ? 'trqSR_return' : 'trqSR_loss')) + '</span><small class="crsm">' + esc(nmT(res.by)) + ' — ' + esc(res.note) + '</small>' : '<span class="st warn">' + esc(t('trqSR_open')) + '</span>') + '</td></tr>';
+      var r = x.r, first = i === 0 || rows[i - 1].r !== r || rows[i - 1].ss !== x.ss, res = x.ss ? r.sendRes : r.shortRes, wyo = x.ss ? r.sendWhy : r.shortWhy;
+      if (x.ss) return '<tr><td>' + esc(shortDate(r.execAt)) + '</td><td class="ivact"><b>' + esc(r.id) + '</b><small class="sub2"><span class="st warn">' + esc(t('trqSsType')) + '</span></small>' + (first && !res && trqCanResolve() ? '<div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap"><button class="primary sm" onclick="trqSsRes(' + q(r.id) + ',\'resend\')">🔁 ' + esc(t('trqSsResend')) + '</button><button class="ghost sm" onclick="trqSsRes(' + q(r.id) + ',\'close\')">✖️ ' + esc(t('trqSsClose')) + '</button></div>' : '') + '</td><td class="wrap">' + trqLbl(x.l.item, x.l.itemName) + '</td><td>' + esc(ln(r.from)) + '</td><td>' + esc(ln(r.to)) + '</td><td class="n">' + qCP(IM[x.l.item], x.l.qty) + '<small class="sub2">' + esc(t('trqReqQ')) + '</small></td><td class="n">' + qCP(IM[x.l.item], x.l.sent) + '<small class="sub2">' + esc(t('trqSentQ')) + '</small></td><td class="n"><b class="amt-neg">' + qCP(IM[x.l.item], x.d) + '</b></td><td><bdi>' + esc(r.execBy) + '</bdi>' + (wyo ? '<small class="sub2">🚚 ' + esc(wyo.why + (wyo.note ? ' — ' + wyo.note : '')) + '</small>' : '') + '</td><td>—</td><td class="wrap">' + (res ? '<span class="st ' + (res.action === 'resend' ? 'ok' : 'bad') + '">' + esc(res.action === 'resend' ? t('trqSsResent', res.newId || '') : t('trqSsClosed')) + '</span><small class="crsm">' + esc(nmT(res.by)) + (res.note ? ' — ' + esc(res.note) : '') + '</small>' : '<span class="st warn">' + esc(t('trqSR_open')) + '</span>') + '</td></tr>';
+      return '<tr><td>' + esc(shortDate(r.recvAt)) + '</td><td class="ivact"><b>' + esc(r.id) + '</b>' + (first && (r.photo || (!res && trqCanResolve())) ? '<div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap">' + (r.photo ? '<button class="btn sm" onclick="showPhoto(' + q(r.photo) + ')">📷</button>' : '') + (!res && trqCanResolve() ? '<button class="primary sm" onclick="trqShort(' + q(r.id) + ',\'resend\')">🔁 ' + esc(t('trqSsResend')) + '</button><button class="btn sm" onclick="trqShort(' + q(r.id) + ',\'return\')">' + esc(t('trqSRBtnReturn')) + '</button><button class="ghost sm" onclick="trqShort(' + q(r.id) + ',\'loss\')">' + esc(t('trqSRBtnLoss')) + '</button>' : '') + '</div>' : '') + '</td><td class="wrap">' + trqLbl(x.l.item, x.l.itemName) + '</td><td>' + esc(ln(r.from)) + '</td><td>' + esc(ln(r.to)) + '</td><td class="n">' + qCP(IM[x.l.item], x.l.sent) + '</td><td class="n">' + qCP(IM[x.l.item], x.l.recv) + '</td><td class="n"><b class="amt-neg">' + qCP(IM[x.l.item], x.d) + '</b></td><td><bdi>' + esc(r.execBy) + '</bdi>' + (wyo ? '<small class="sub2">🚚 ' + esc(wyo.why + (wyo.note ? ' — ' + wyo.note : '')) + '</small>' : !res ? '<small class="sub2 neg">⏳ ' + esc(t('trqWhyWait')) + '</small>' : '') + '</td><td><bdi>' + esc(r.recvBy) + '</bdi></td>' +
+        '<td class="wrap">' + (res ? '<span class="st ' + (res.action !== 'loss' ? 'ok' : 'bad') + '">' + esc(res.action === 'resend' ? t('trqSsResent', res.newId || '') : t(res.action === 'return' ? 'trqSR_return' : 'trqSR_loss')) + '</span><small class="crsm">' + esc(nmT(res.by)) + ' — ' + esc(res.note) + '</small>' : '<span class="st warn">' + esc(t('trqSR_open')) + '</span>') + '</td></tr>';
     }).join('') + '</tbody></table></div></div>';
   return h;
 }
 function trqShort(id, action) {
   var r = (DB.trq || []).find(function (k) { return k.id === id; }) || {};
+  if (action === 'resend') return ask({ title: t('trqSsResendQ', id), ok: t('trqSsResend') }).then(function (ok) { if (ok) run('trqOp', ['short', { id: id, action: 'resend', note: t('trqSsResend') }], t('trqSRDone')); });
   ask({ title: t(action === 'return' ? 'trqSRQReturn' : 'trqSRQLoss', id, ln(r.from)), reason: true, label: t('trqSRNote'), danger: action !== 'return', ok: t(action === 'return' ? 'trqSRBtnReturn' : 'trqSRBtnLoss') })
     .then(function (n) { if (n) run('trqOp', ['short', { id: id, action: action, note: n }], t('trqSRDone')); });
 }
@@ -16701,7 +16805,7 @@ function renderTrq() {
   }
   var act = trqMine(), open = trqAll().filter(function (r) { return (r.status === 'جديد' || r.status === 'قيد النقل') && act.indexOf(r) < 0 && trqSeeC(r); }),
     hist = trqAll().filter(function (r) { return (r.status === 'مستلم' || r.status === 'ملغى') && trqSeeC(r); }).slice(0, 60);
-  var shorts = trqShorts(), sOpen = shorts.filter(function (r) { return !r.shortRes; }).length;
+  var shorts = trqShorts(), sOpen = shorts.filter(trqShOpen).length;
   var btOn = can('brTrans'), btP = btOn && isMgr() ? (DB.brTrans || []).filter(function (k) { return k.status === 'بانتظار التعميد'; }).length : 0, onlyBt = btOn && !can('trqReq') && !can('trqExec') && !can('trqRecv') && !can('trqCancel') && !(DB.trq || []).some(function (r) { return r.by === ME.name; });
   if (onlyBt) TRQ_TAB = 'bt'; if (TRQ_TAB === 'bt' && !btOn) TRQ_TAB = 'act';
   var simp = trqSimple() && !onlyBt; if (simp && ['act', 'mine', 'bt'].indexOf(TRQ_TAB) < 0) TRQ_TAB = TRQ_TAB === 'new' ? 'act' : 'mine'; if (!simp && TRQ_TAB === 'mine') TRQ_TAB = 'open';
@@ -16715,7 +16819,7 @@ function renderTrq() {
   if (segOf === 'w') h += '<div class="trqtabs">' + (simp ? [['act', '⏳', 'trqT_new', act.length], ['mine', '📋', 'trqT_mine', open.length]] : [['act', '⏳', 'tbS_act', act.length], ['open', '📋', 'tbS_open', open.length], ['short', '⚠️', 'tbS_short', sOpen], ['hist', '🗂️', 'tbS_hist', 0]]).map(function (x) {
     return '<button type="button" class="' + (TRQ_TAB === x[0] ? 'on' : '') + '" onclick="TRQ_TAB=\'' + x[0] + '\';renderTrq()"><i>' + ICE(x[1], 17) + '</i>' + esc(t(x[2]).replace(/^[\u2190-\u2BFF\uD800-\uDFFF\uFE0F\u200D\s]+/, '')) + (x[3] ? ' <b class="cnt' + (x[0] === 'act' ? ' cr' : '') + '">' + x[3] + '</b>' : '') + '</button>';
   }).join('') + '</div>';
-  h += newC;
+  h += newC + trqWhyCard();
   if (TRQ_TAB === 'short') { $('v-trq').innerHTML = h + trqShortView(shorts); stackTables($('v-trq')); return; }
   /* 📋 «طلباتي» للعامل: الجارية + المكتملة + النواقص + طلبات الشراء في صفحة وحدة */
   if (TRQ_TAB === 'mine') { var LM0 = open.concat(hist); $('v-trq').innerHTML = h.replace(newC, '') + (LM0.length ? foldCards('trqm', LM0, trqCard) : '<div class="card"><p class="empty">' + esc(t('trqNone')) + '</p></div>') + (shorts.length ? trqShortView(shorts) : '') + (prqAll().length ? prqView() : ''); stackTables($('v-trq')); return; }
@@ -17009,10 +17113,20 @@ function trqCard(r) {
   }
   return h + '</div>';
 }
+var TRQ_WHY = [['تالفة', '🗑️ تالفة — ما تنفع تنتقل'], ['نسيان', '🤦 نسيتها'], ['غير موجودة', '📦 ما لقيتها في المستودع'], ['سبب آخر', '✍️ سبب ثاني (اكتبه تحت)']];
 function trqExec(id) {
   var sent = {}; document.querySelectorAll('#v-trq .trqS').forEach(function (el) { sent[el.dataset.i] = el.value === '' ? 0 : Number(el.value); });
-  ask({ title: t('trqExecQ', id), ok: t('trqExec') }).then(function (ok) { if (ok) run('trqOp', ['exec', { id: id, sent: sent, note: $('trqExecNote').value.trim() }], t('trqExecDone', id), function () { TRQ_OPEN = ''; renderTrq(); }); });
+  var r = (DB.trq || []).find(function (k) { return k.id === id; }) || { lines: [] }, sh = r.lines.filter(function (l, i) { var s0 = sent[i] === undefined ? Number(l.qty) : Number(sent[i]); return s0 < Number(l.qty) - 0.0005; });
+  var go = function (wy) { run('trqOp', ['exec', { id: id, sent: sent, note: $('trqExecNote').value.trim(), why: wy ? wy.v : '', whyNote: wy ? wy.note : '' }], t('trqExecDone', id), function () { TRQ_OPEN = ''; renderTrq(); }); };
+  if (sh.length) return ask({ title: '🚚 ' + t('trqWhyQ'), msg: sh.map(function (l) { return l.itemName; }).join('، '), pick: TRQ_WHY, reason: true, label: t('trqWhyNote'), ok: t('trqExec') }).then(function (wy) { if (!wy) return; if (wy.v === 'سبب آخر' && wy.note.length < 3) return toast('⚠️ ' + t('e_reason'), true); go(wy); });
+  ask({ title: t('trqExecQ', id), ok: t('trqExec') }).then(function (ok) { if (ok) go(null); });
 }
+/* 🚚 الناقل: نقص في الاستلام ينتظر توضيحه */
+function trqWhyMine() { return trqAll().filter(function (r) { return r.status === 'مستلم' && Number(r.shortage) > 0 && !r.shortRes && !r.shortWhy && r.execBy === ME.name; }); }
+function trqWhyCard() { var L = trqWhyMine(); if (!L.length) return '';
+  return '<div class="card" style="border:2px solid #d9a441"><h3 style="margin:0 0 6px">🚚 ' + esc(t('trqWhyT', L.length)) + '</h3>' + L.map(function (r) { return '<div class="row" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line,#e2d4be)"><span><b>' + esc(r.id) + '</b> — ' + esc(ln(r.to)) + '<small class="sub2">' + esc(r.lines.filter(function (l) { return Number(l.sent) - Number(l.recv) > 0; }).map(function (l) { return l.itemName + ' (' + num(Number(l.sent) - Number(l.recv)) + ')'; }).join('، ')) + '</small></span><button type="button" class="primary sm" onclick="trqWhy(' + q(r.id) + ')">✍️ ' + esc(t('trqWhyBtn')) + '</button></div>'; }).join('') + '</div>'; }
+function trqWhy(id) { ask({ title: '🚚 ' + t('trqWhyQ2', id), pick: TRQ_WHY, reason: true, label: t('trqWhyNote'), ok: t('save') }).then(function (wy) { if (!wy) return; if (wy.v === 'سبب آخر' && wy.note.length < 3) return toast('⚠️ ' + t('e_reason'), true); run('trqOp', ['why', { id: id, why: wy.v, note: wy.note }], '✅ ' + t('trqWhySent'), renderTrq); }); }
+function trqSsRes(id, action) { ask({ title: t(action === 'resend' ? 'trqSsResendQ' : 'trqSsCloseQ', id), reason: action !== 'resend', label: t('trqSRNote'), ok: t(action === 'resend' ? 'trqSsResend' : 'trqSsClose') }).then(function (n) { if (!n) return; run('trqOp', ['ssRes', { id: id, action: action, note: typeof n === 'string' ? n : '' }], '✅', renderTrq); }); }
 function trqPick(el) { var note = $('trqRecvNote') ? $('trqRecvNote').value : '', vals = {}, chk = {}; document.querySelectorAll('#v-trq .trqR').forEach(function (x) { vals[x.dataset.i] = x.value; }); document.querySelectorAll('#v-trq .trqC').forEach(function (x) { chk[x.dataset.i] = x.checked; });
   resizePhoto(el.files && el.files[0], function (p) { TRQ_PH = p; renderTrq(); $('trqRecvNote').value = note; document.querySelectorAll('#v-trq .trqR').forEach(function (x) { if (vals[x.dataset.i] !== undefined) { x.value = vals[x.dataset.i]; var w = x.previousElementSibling; if (w && w.classList && w.classList.contains('cpw')) { cpFill(w, Number(x.value) || 0); } } }); document.querySelectorAll('#v-trq .trqC').forEach(function (x) { x.checked = !!chk[x.dataset.i]; }); }); }
 var TRQ_SHORT = false;
@@ -17180,7 +17294,7 @@ function mrCalc(data, ym, items) {
     cvPermW: '🏭 تحويل الأصناف في المستودع — تسجيل', permOther: 'باقي الصلاحيات',
     btStRecv: 'مستلم — بانتظار التعميد', btShortTag: 'ناقص', btRecvBy: 'استلمه {0} — {1}', btSentRecv: 'انرسل {0} — وصل {1}', btRecvOk: 'وصل {0}', coL: 'الشركة', coNone: 'بدون', coAdd: 'إضافة شركة/مندوب جديد', coNewQ: 'اسم الشركة/المندوب الجديد:', coT: 'ربط الأصناف بالشركات', coBtn: 'الشركات',
     coHint: 'النظام قرأ أسماء الأصناف واقترح الشركة (أم صالح وام صالح واحد، صرة وصره واحد…). اختر لكل مجموعة المندوب/الشركة من القائمة، أو تنضاف كمندوب جديد، وشيل الصح عن اللي ما تبغاه. الأصناف اللي لها شركة من قبل ما تتغيّر.',
-    prc: 'مقارنة الأسعار', pfh: 'تسليم الأرباح', wal: 'المحفظة', sfWal: 'محفظة علي', bkLive: 'الجرود الشغالة', bkNoLive: 'ما فيه جرد شغال الحين — المعتمد تلقاه في الأرشيف تحت', bkArch: 'أرشيف الجرود', bkArchM: 'جرد {0} — {1}', bkArchN: '{0} قسم', bkXlArch: 'ملف ديجيتال برو — كل أقسام هالشهر', sfWalUse: 'وين صرفها {0}', sfWalLeft: 'الباقي في المحفظة الحين', sfDepUse: 'وين صرف {0} العهدة', exMonSp: 'مصاريف {0}: {1}', pStockMy: '📦 يشوف كميات فرعه بس (بدون أسعار)', ieSale: 'سعر البيع للحبة', bkZeroRest: 'خلّ الباقي كله صفر ({0} صنف)', bkZeroQ: '{0} صنف ما انعدّت تنحط صفر، وما تطلع في ملف ديجيتال برو ولا في الجرد الجاي. أكيد؟', bkXlAll: 'كل الأقسام المعتمدة — ملف إكسل واحد ({0} قسم)', bkCyc: 'الدورة {0}: انجرد {1} من {2} صنف', bkExp: 'المتوقع', bkMatchN: '{0} مطابق', bkDiffN: '{0} فيها فرق', sfWret: 'رجّعه علي من المحفظة', sfDep: 'عهدة مسلّمة', sfCret: 'عهدة مرتجعة', sfDepOld: 'عهد كانت عند الموظفين قبل التحديث', lgInvR: 'مرتجع', lgCust: 'عهدة', expSpAdm: 'منها {0} من الصندوق/تحويل (المدير)', trBtn: 'أرشيف المحذوفات', trT: '🗂️ أرشيف المحذوفات ({0})', trNone: 'ما في شي محذوف', trBy: 'حذفه {0}', trWhy: 'السبب', hdBanner: '⚠️ {0} موظف وصلت خصوماتهم 50% من الراتب أو أكثر', hdT: '⚠️ خصومات وصلت 50% من الراتب', hdRow: '{0}: خصومات {1} من راتب {2} ({3}%)', hdHint: 'للعلم فقط — القرار لك، والمسيّر ما تغيّر.',
+    prc: 'مقارنة الأسعار', pfh: 'تسليم الأرباح', wal: 'المحفظة', sfWal: 'محفظة علي', bkInvC: 'فواتير', bkTrC: 'تحويل', trqWhyQ: 'ليش أرسلت أقل من المطلوب؟', trqWhyQ2: 'ليش وصل طلب {0} ناقص؟', trqWhyNote: 'ملاحظة (اختياري، وإجباري لو «سبب ثاني»)', trqWhyT: 'عليك توضيح نقص ({0})', trqWhyBtn: 'وضّح السبب', trqWhySent: 'وصل توضيحك للمدير', trqWhyWait: 'ينتظر توضيح الناقل', trqSsType: 'نقص إرسال', trqReqQ: 'المطلوب', trqSsResend: 'يرسل الباقي', trqSsClose: 'اقفل', trqSsResendQ: 'ينسوى طلب نقل جديد بالباقي من {0}؟', trqSsCloseQ: 'قفل نقص {0} — اكتب السبب', trqSsResent: 'انرسل الباقي {0}', trqSsClosed: 'مقفول', hrBack: 'رجع {0}', hrLate: 'تأخر {0} يوم', waT: 'تجربة خدمة العملاء', waNew: 'محادثة جديدة', waHint: 'اكتب كأنك عميل — الرد آلي، وطلبات التوفر توصل الفرع فعلاً (تجربة).', waPh: 'اكتب كعميل…', waSend: 'إرسال', waWait: 'ننتظر رد الفرع: {0} — {1} (وصل لـ {2})', waConvN: 'محادثة {0} — {1} ({2} رسالة)', waGone: 'الطلب انتهى أو انرد عليه', waAskT: 'عميل يسأل — متوفر عندك؟', waYes: 'متوفر', waNo: 'غير متوفر', waThx: 'وصل ردك للعميل', e_trqwhy: 'اختر سبب النقص', bkLive: 'الجرود الشغالة', bkNoLive: 'ما فيه جرد شغال الحين — المعتمد تلقاه في الأرشيف تحت', bkArch: 'أرشيف الجرود', bkArchM: 'جرد {0} — {1}', bkArchN: '{0} قسم', bkXlArch: 'ملف ديجيتال برو — كل أقسام هالشهر', sfWalUse: 'وين صرفها {0}', sfWalLeft: 'الباقي في المحفظة الحين', sfDepUse: 'وين صرف {0} العهدة', exMonSp: 'مصاريف {0}: {1}', pStockMy: '📦 يشوف كميات فرعه بس (بدون أسعار)', ieSale: 'سعر البيع للحبة', bkZeroRest: 'خلّ الباقي كله صفر ({0} صنف)', bkZeroQ: '{0} صنف ما انعدّت تنحط صفر، وما تطلع في ملف ديجيتال برو ولا في الجرد الجاي. أكيد؟', bkXlAll: 'كل الأقسام المعتمدة — ملف إكسل واحد ({0} قسم)', bkCyc: 'الدورة {0}: انجرد {1} من {2} صنف', bkExp: 'المتوقع', bkMatchN: '{0} مطابق', bkDiffN: '{0} فيها فرق', sfWret: 'رجّعه علي من المحفظة', sfDep: 'عهدة مسلّمة', sfCret: 'عهدة مرتجعة', sfDepOld: 'عهد كانت عند الموظفين قبل التحديث', lgInvR: 'مرتجع', lgCust: 'عهدة', expSpAdm: 'منها {0} من الصندوق/تحويل (المدير)', trBtn: 'أرشيف المحذوفات', trT: '🗂️ أرشيف المحذوفات ({0})', trNone: 'ما في شي محذوف', trBy: 'حذفه {0}', trWhy: 'السبب', hdBanner: '⚠️ {0} موظف وصلت خصوماتهم 50% من الراتب أو أكثر', hdT: '⚠️ خصومات وصلت 50% من الراتب', hdRow: '{0}: خصومات {1} من راتب {2} ({3}%)', hdHint: 'للعلم فقط — القرار لك، والمسيّر ما تغيّر.',
     btRetBtn: 'رجّعه للمرسل', btRetQ: 'ترجيع {0} لـ {1}', btRetMsg: 'اكتب السبب — يوصله إشعار ويعدّله ويرسله من جديد بنفس الرقم', btRetDone: 'رجع النقل للمرسل', btStRet: 'مرجّع للمرسل', btResendBtn: 'عدّل وأرسل', btResendT: 'تعديل وإرسال {0}', btResendDone: 'انرسل {0} من جديد', mdBtRet: 'رجّع لك المدير النقل {0}: {1}', btEditL: 'تعديل', btDocL: 'المرفق', btCancelL: 'إلغاء',
     fdLogT: 'السجل',
     shopSelAll: 'حدد الكل', shopSelN: 'محدد {0}', shopSelOrd: 'طلبت المحدد ({0})', shopSelArr: 'وصل المحدد ({0})', shopSelClr: 'إلغاء التحديد', shopSelNone: 'المحدد كله مطلوب من قبل',
@@ -17776,7 +17890,7 @@ function mrCalc(data, ym, items) {
     hmT: 'مبيعات سابقة (ملف الشهر)', hmH: 'ارفع ملف المحاسبة الشهري (.xlsm) — اختر الشهر، ويطلع لك المبيعات والتكلفة والربح لكل فرع، ومبيعات كل يوم، والموردين والسدادات. يُستخدم للمواسم والمقارنة والمحاسب.', hmPick: 'اختر ملف الشهر', hmDaysT: 'أيام', hmSum: 'صافي الأرباح {0} · المشتريات {1} · المصاريف {2} · {3} مورد · {4} سداد', hmNoRep: 'ما لقيت ورقة «تقرير شهري»', hmBad: 'ما قدرت أقرأ الملف — تأكد إنه ملف الشهر', hmDiff: '{0}: مجموع الأيام {1} ≠ إجمالي الشهر {2}',
     bkApply: '⚖️ طبّق على المخزون', bkApplyQ: 'تطبيق الجرد على مخزون البرنامج؟', bkApplyMsg: 'رصيد البرنامج يصير = المعدود. {0} صنف فيها فرق (عجز {1} · زيادة {2}). تقدر تتراجع بعدين.', bkApplied: '✅ مطبّق على المخزون {0} — {1}', bkUndo: '↩️ تراجع عن التطبيق', bkUndoQ: 'ترجع الأرصدة مثل قبل التطبيق؟', bkUndone: '↩️ تم التراجع {0} — {1}',
     bkSys: 'النظام', bkCnt: 'المعدود', bkDiff: 'الفرق', bkDiffV: 'قيمة الفرق', bkNoDiff: 'كل الأصناف مطابقة 👌',
-    bkCmpT: '🔁 مقارنة بالجرد السابق', bkCmpH: 'المتوقع = الجرد السابق + الواصل (تحويلات) − المبيع (صافي بعد المرتجع، من المبيعات المرفوعة). المعدود يساوي المتوقع ✅ — وإلا يطلع الفرق', bkPrev: 'السابق', bkRecv: 'واصل', bkOut: 'خارج', bkSold: 'مبيع', bkLoss: 'فاقد؟', bkNoPrev: 'ما فيه جرد سابق لهذي الأصناف — هذا الجرد يصير الأساس للمقارنة الجاية', bkNoSales: 'ما فيه مبيعات أصناف مرفوعة للفترة — ارفع «كشف المبيعات تجميعي» عشان يطلع المبيع',
+    bkCmpT: '🔁 مقارنة بالجرد السابق', bkCmpH: 'المتوقع = الجرد السابق + الفواتير + التحويل − المباع (صافي بعد المرتجع، من ملف الأرباح المرفوع). المعدود يساوي المتوقع ✅ — وإلا يطلع الفرق', bkPrev: 'السابق', bkRecv: 'واصل', bkOut: 'خارج', bkSold: 'مبيع', bkLoss: 'فاقد؟', bkNoPrev: 'ما فيه جرد سابق لهذي الأصناف — هذا الجرد يصير الأساس للمقارنة الجاية', bkNoSales: 'ما فيه مبيعات أصناف مرفوعة للفترة — ارفع «كشف المبيعات تجميعي» عشان يطلع المبيع',
     fpT: 'دوام الجمعة بعد الصلاة', fpH: 'الفترة اللي تبدأ يوم الجمعة بعد الصلاة (بين 11 و 2:30) تتعدّل لحالها كل جمعة: أذان الظهر في جيزان + الإقامة + دقائق الفتح', fpOn: 'شغّال', fpIq: 'الإقامة بعد الأذان (دقيقة)', fpAf: 'الدوام بعد الإقامة (دقيقة)', fpAz: 'الأذان',
     cl_floatS: 'العهدة', cl_countS: 'الفواتير', sfDepB: 'عهدة مسلّمة (تحويل)', acsUpd: 'جاري التحديث بالأرقام الكاملة…', asModeWk2: 'جدول أسبوعين بالأيام', asFlexLoc: 'مرن — أي فرع', asCopySat: 'انسخ السبت للأحد–الأربعاء', asCopied: 'انتسخ', asPreset2: '📥 عبّي جدول الأسبوعين من ملف الدوام', asD0: 'السبت', asD1: 'الأحد', asD2: 'الاثنين', asD3: 'الثلاثاء', asD4: 'الأربعاء', asD5: 'الخميس', asD6: 'الجمعة', auNoNotes: 'ما في ملاحظات',
     coItems: 'صنف', coDone: '{0} مربوط من قبل', coAsNew: 'إضافة «{0}» كشركة جديدة', coShow: 'عرض الأصناف', coNoneN: '{0} صنف ما انقرأت له شركة من اسمه — تحددها من ✏️ لو تبغى.', coApply: 'اعتمد الشركات', coNothing: 'ما فيه شي جديد', coSaved: 'انربط {0} صنف بشركاته', coSaved2: 'انربط {0} صنف · وانشالت الشركة من {1}', prqByBr: 'حسب الفرع', trqAddBtn: 'إضافة طلب من المستودع', uiErr: 'صار خطأ في عرض القائمة — صوّر هالرسالة', ivMoreF: 'فلاتر أكثر', monOff: 'موقوف', monNoUser: 'رقم غير موجود', ivRcT: 'الفاتورة رقم {0} — وش تبغى تسوي؟', ivRcFix: 'إعادة للتصحيح — ترجع للعامل يصلّحها ويرسلها', ivRcCancel: 'إلغاء نهائي — تنلغي وتبقى في السجل', ivRcCancelled: 'انلغت الفاتورة رقم {0}', bbClose: 'الإقفال', bbTrq: 'النقل', bbTasks: 'مهامي', bbAtt: 'حضوري', stpReq: 'طلب', stpWay: 'بالطريق', stpGot: 'استلم', pxBtn: 'استلام بالنيابة', pxQ: 'الاستلام شغلة {0}. متأكد تبغى تستلم بالنيابة عنهم؟', lvTitle: 'نظرة سريعة', lvOpen: 'افتح', lvAttT: 'حضور اليوم', lvPres: 'حاضر', lvLate: 'متأخر', lvAbs: 'غايب', lvLastLate: 'آخر متأخر', lvHrT: 'تنبيهات الموظفين', lvExpired: 'انتهت', lvDaysLeft: 'باقي {0} يوم', lvAllOk: 'ما فيه تنبيهات', lvOblT: 'الالتزامات', lvOblMonth: 'التزامات هالشهر', lvOblN: 'عدد الالتزامات', lvTrqT: 'طلبات النقل', lvTrqMine: 'تنتظر إجراءك', lvTrqOpen: 'الجارية', lvPrq: 'مشتريات مطلوبة', lvInvT: 'آخر الفواتير', lvWaitT: 'بانتظار الاعتماد', lvClT: 'إقفالات اليوم', lvClOk: 'معتمد', lvClIn: 'وصل', lvClNot: 'لسا', lvMtT: 'النظافة والصيانة', lvMtOk: 'ما فيه شي اليوم', lvExpT: 'مصاريف آخر 7 أيام', lvNone: 'ما فيه', lvMineT: 'شغلي', lvMyTrq: 'طلبي {0}', lvMyCl: 'آخر إقفال ({0})', lvMyBc: 'تحويل {0}', lvMyTasks: 'مهامي الجديدة', foldN: '{0} طلب', bcUsOk: 'معتمد', bcUsPend: 'بانتظار الاعتماد', secWh: 'المستودع', secUi: 'التصميم وإخفاء المربعات', secBr: 'الفروع', secHr: 'الموارد البشرية', secHrS: 'الموارد', secShort: 'اختصاراتي', secN: '{0} شاشات', secCfg: 'تخصيص الأقسام', secCfgHint: 'اختر القسم، واضغط على أي مربع عشان تنقله أو ترتّبه أو تخفيه', secEmpty: 'ما فيه مربعات هنا', secMoveT: 'انقل «{0}» إلى:', secUp: 'قدّمه', secDown: 'أخّره', secHideB: 'أخفه', secShowB: 'أظهره', secMoved: 'انتقل إلى {0}', uiT: 'التصميم', uiNew: 'الجديد', uiOld: 'القديم', uiMore: 'المزيد', itSelB: 'تحديد', itSelN: 'محدد {0} من {1}', itSelHid: '{0} محدد من بحث سابق', itSelEnd: 'إنهاء التحديد', itSelCoT: 'حدد الشركة لـ {0} صنف', itSelPick: 'اختر الشركة', itSelNone: 'بدون شركة', itSelOk: 'اعتمد', itSelDone: 'انربط {0} صنف بـ {1}', itSelDone0: 'انشالت الشركة من {0} صنف', ivPayDone: 'تغيّر نوع الدفع إلى {0}', btAddBtn: 'إضافة نقل بين الفروع', prqAllBr: 'كل الفروع', coAllY: '✅ الكل', coAllN: '⬜ ولا شي',
