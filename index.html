@@ -1691,6 +1691,7 @@ select.icuNeed{border-color:#D9826B!important;background:#FFF6F2}
 .supqrow{display:flex;gap:6px;align-items:center}.supqrow input{flex:1;min-width:0}.supnewb{white-space:nowrap;flex:0 0 auto}
 
 #updPill{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:2147483600;background:#7a4b1f;color:#fff;border-radius:14px;padding:4px 14px;font-size:13px;font-weight:700;box-shadow:0 2px 8px #0003}#updPill[hidden]{display:none}.arcb{font-size:11px;background:#efe6d3;border-radius:8px;padding:1px 6px;margin-inline-start:4px}.clfym{max-width:150px}
+.waban{background:#fff4d6;border:2px solid #e0a800;border-radius:14px;padding:10px 12px;margin:8px 0;font-size:15px}.wabtns{display:flex;gap:8px;margin-top:8px}.wabtns button{flex:1;border:0;border-radius:10px;padding:10px;font-weight:700;color:#fff;font-size:15px}.wayes{background:#2e9d4b}.wano{background:#c0392b}
 .sfdet{margin:4px 0}.sfdet>summary{list-style:none;cursor:pointer;display:inline-block}.sfdet>summary::-webkit-details-marker{display:none}.sfdet[open]>summary .sfchip{outline:2px solid rgba(160,97,47,.35)}.sfdbox{background:rgba(160,97,47,.07);border-radius:10px;padding:6px 10px;margin:4px 0 8px;font-size:13px}.sfdrow{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px dashed rgba(0,0,0,.12)}.sfdrow span{flex:1;min-width:0}.sfdsub{font-weight:700;margin:8px 0 2px}
 @media print{.sfdet>summary .sfchip{outline:none}}
 
@@ -5151,7 +5152,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 334, APP_DATE = '2026-12-13';
+var APP_BUILD = 335, APP_DATE = '2026-12-13';
 var MODE = (typeof location !== 'undefined' && /[?&]demo=1\b/.test(location.search || '')) ? 'demo' : (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
 var WTAG = '', MVT = 'إدخال', TF = 'pending', WLOC = '', CTV = {}, CTX = {}, USERS = [], LSEL = '';
@@ -6663,28 +6664,35 @@ var Demo = (function () {
       /* ⚡ رد خفيف: المحادثات بس (بدل بيانات النظام كاملة) */
       var waOut = function (id) { return { waSim: JSON.parse(JSON.stringify(L)), waCur: id }; };
       var route = function (c, first) { var P = c.pend; if (!P || P.ans) return false; if (!first && tms - P.at < 180000) return false; var tg;
-        if (first) { tg = D.workers.filter(function (k) { return k.active !== 'موقوف' && k.role !== MANAGER_ROLE && k.nologin !== 'نعم' && locsOf(k).indexOf(P.loc) > -1; }).map(function (k) { return k.name; }); if (!tg.length) tg = mgrsN(); }
+        if (first) { var BRc = D.locations.filter(function (l) { return l.type !== 'مستودع' && l.active !== 'محذوف'; }).map(function (l) { return l.code; });
+          tg = D.workers.filter(function (k) { return k.active !== 'موقوف' && k.role !== MANAGER_ROLE && k.nologin !== 'نعم' && locsOf(k).some(function (lc) { return P.loc ? lc === P.loc : BRc.indexOf(lc) > -1; }); }).map(function (k) { return k.name; }); if (!tg.length) tg = mgrsN(); }
         else { tg = D.workers.filter(function (k) { return k.active !== 'موقوف' && (k.role === MANAGER_ROLE || userCan(k, 'trqExec')) && P.sent.indexOf(k.name) < 0; }).map(function (k) { return k.name; }); if (!tg.length) return false; P.tries++; }
         P.sent = P.sent.concat(tg); P.at = tms; __NGO = 'wa:' + P.id;
-        ntf(tg, '🛒 عميل يسأل (تجربة خدمة العملاء)' + (first ? '' : ' — الفرع ما رد') + '\n' + P.item + (P.qty ? ' — ' + P.qty : '') + '\n📍 ' + lname(P.loc) + '\nمتوفر؟ اضغط الرابط ورد', ''); return true; };
+        ntf(tg, '🛒 عميل يسأل (تجربة)' + (first ? '' : ' — الفروع ما ردت') + '\n' + P.item + (P.qty ? ' — ' + P.qty : '') + (P.loc ? '\n📍 ' + lname(P.loc) : '') + '\nمتوفر عندكم؟', ''); return true; };
       var brain = function (c, txt, img) {
         var C = D.aiCfg || {}, key = typeof __aiSecret_ === 'function' ? __aiSecret_('GEMINI') : '';
         if (typeof __gemini_ !== 'function' || !key) return { reply: '⚠️ (تجربة) ما قدرت أوصل للذكاء الاصطناعي — جرّب بعدين.' };
         var cut = sdAdd(tm.slice(0, 10), -90), mv = {}; (D.itemSales || []).forEach(function (r) { if (String(r.date) >= cut) mv[String(r.item)] = (mv[String(r.item)] || 0) + (Number(r.qty) || 0); });
-        var top = D.items.filter(function (i) { return mv[String(i.code)] > 0; }).sort(function (a, b) { return mv[String(b.code)] - mv[String(a.code)]; }).slice(0, 70); if (top.length < 15) top = D.items.slice(0, 120);
+        var hq = {}; (D.stock || []).forEach(function (s0) { if (Number(s0.qty) > 0) hq[String(s0.item)] = 1; });
+        var top = D.items.filter(function (i) { return hq[String(i.code)] && mv[String(i.code)] > 0; }).sort(function (a, b) { return mv[String(b.code)] - mv[String(a.code)]; }).slice(0, 70); if (top.length < 15) top = D.items.filter(function (i) { return hq[String(i.code)] && i.active !== 'موقوف'; }).slice(0, 120);
         var BR = D.locations.filter(function (l) { return l.type !== 'مستودع' && l.active !== 'محذوف'; });
-        var pr = 'أنت موظف خدمة عملاء لمحلات أبوشرحة للتمور في جازان. ترد على عميل في الواتساب بلهجة سعودية مهذبة ومختصرة.\n' +
-          'الطريقة: 1) لو سأل عن نوع، اعرض 4-5 أصناف من القائمة (مرتبة من الأكثر مبيعاً) بأرقام 1️⃣ 2️⃣… ولو ما لقى طلبه اطلب منه وصف أو صورة. 2) بعد ما يختار، اسأله عن الوزن أو الحجم. 3) اسأله أي فرع أقرب له إذا ما ذكر. 4) لما يكتمل الصنف والوزن والفرع: قل «لحظة أتأكد لك من الفرع ⏳» وأرجع check.\n' +
-          'ممنوع تقول متوفر أو غير متوفر من عندك — الفرع هو اللي يأكد. لا تذكر السعر إلا إذا سأل، ومن القائمة بس. لو أرسل صورة: اقترح أقرب صنف من القائمة واطلب منه يأكد.\n' +
+        var pr = 'أنت موظف خدمة عملاء لمحلات أبوشرحة للتمور في جيزان. ترد على عميل في الواتساب بلهجة سعودية مهذبة ومختصرة جداً (سطر أو سطرين).\n' +
+          'القواعد:\n1) لو سأل «عندكم كذا؟» عن نوع أو صنف: لا تعدد الأنواع ولا تشرح الفروق. قل «أتأكد لك الحين من الفروع ⏳» وأرجع check (item = أقرب صنف من القائمة أو النوع اللي ذكره بالضبط).\n' +
+          '2) ممنوع تقول متوفر أو غير متوفر من عندك — الفروع هي اللي تأكد. لو جاء في المحادثة تأكيد «متوفر» اسأله «كم تبغى؟».\n' +
+          '3) لا تسأل عن الفرع في البداية، ولا عن الكمية قبل التأكد من التوفر. لو ذكر كمية كبيرة (كراتين أو أكثر من 10 كيلو) حطها في qty وأرجع check عشان الفروع تتأكد من الكمية.\n' +
+          '4) السعر: لا تذكره إلا إذا سأل، ومن القائمة بس. لا تذكر أي صنف مو موجود في القائمة.\n' +
+          '5) لما يقول أبغى/خلاص/أطلب: اسأله «توصيل ولا استلام من الفرع؟». التوصيل داخل مدينة جيزان فقط، نفس اليوم، والوقت يتحدد بعد التأكيد، والدفع تحويل أو عند الاستلام.\n' +
+          '6) الفروع تذكرها في الآخر بس إذا اختار الاستلام: اسأله وش الأقرب له منها.\n' +
+          '7) جاوب على كل سؤال سأله العميل ولا تتجاهل شيء. لو أرسل صورة: اقترح أقرب صنف من القائمة واسأله هل هو المطلوب.\n' +
           'الفروع (code: الاسم):\n' + BR.map(function (l) { return l.code + ': ' + l.name; }).join('\n') + '\nالأصناف:\n' + top.map(function (i) { return '- ' + i.name + (Number(i.price) > 0 ? ' — ' + i.price + ' ريال' : ''); }).join('\n') +
           '\nالمحادثة:\n' + c.msgs.slice(-20).map(function (m) { return (m.r === 'c' ? 'العميل: ' : 'أنت: ') + m.t; }).join('\n') +
-          '\nأرجع JSON بس: {"reply":"نص الرد","check":null} أو {"reply":"...","check":{"item":"اسم الصنف من القائمة","qty":"الوزن","loc":"code الفرع"}}';
+          '\nأرجع JSON بس: {"reply":"نص الرد","check":null} أو {"reply":"...","check":{"item":"اسم الصنف","qty":"الكمية لو ذكرها وإلا فاضي"}}';
         var parts = [{ text: pr }]; if (img) parts.push({ inline_data: { mime_type: 'image/jpeg', data: img.split(',')[1] } });
         var body = { contents: [{ role: 'user', parts: parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.4, maxOutputTokens: 2048 } }, j = null;
         [C.model || 'gemini-2.5-flash', 'gemini-2.5-flash'].some(function (m) { var r; try { r = __gemini_(key, m, body); } catch (e) { return false; } if (r.code !== 200) return false;
           try { var o0 = JSON.parse(r.text), c0 = (o0.candidates || [])[0] || {}, tx = ((c0.content || {}).parts || []).filter(function (p) { return !p.thought; }).map(function (p) { return p.text || ''; }).join('').trim().replace(/^```(json)?|```$/g, '').trim(); j = JSON.parse(tx.slice(tx.indexOf('{'), tx.lastIndexOf('}') + 1)); } catch (e) { j = null; } return !!j; });
         if (!j || !j.reply) return { reply: '⚠️ (تجربة) ما فهمت الرد — أعد الرسالة.' };
-        var ck = j.check && typeof j.check === 'object' && j.check.item && BR.some(function (l) { return l.code === j.check.loc; }) ? j.check : null; return { reply: String(j.reply).slice(0, 1200), check: ck }; };
+        var ck = j.check && typeof j.check === 'object' && j.check.item ? j.check : null; if (ck && !BR.some(function (l) { return l.code === ck.loc; })) ck.loc = ''; return { reply: String(j.reply).slice(0, 1200), check: ck }; };
       if (op === 'new') { var c0 = { id: 'C' + tms, at: tm, by: w.name, msgs: [], pend: null }; L.push(c0); if (L.length > 50) L.splice(0, L.length - 50); save(); return waOut(c0.id); }
       if (op === 'poll') { var c1 = conv(); if (route(c1, false)) save(); return waOut(c1.id); }
       if (op === 'say') { var c = conv(), txt = String(x.text || '').trim().slice(0, 600), img = typeof x.img === 'string' && /^data:image\/jpeg;base64,/.test(x.img) && x.img.length < 2500000 ? x.img : '';
@@ -6698,7 +6706,8 @@ var Demo = (function () {
       var w = wuser(tok); x = x || {}; var c = (D.waSim || []).find(function (k) { return k.pend && k.pend.id === String(x.pid || ''); }); if (!c) throw new Error('e_type');
       var P = c.pend; if (P.ans) throw new Error('e_trqshortdone'); var ok = String(x.ok) === '1';
       P.ans = ok ? 'yes' : 'no'; P.by = w.name; P.ansAt = now();
-      c.msgs.push({ r: 'b', t: ok ? '✅ متوفر في ' + lname(P.loc) + ' — حياك 🌴' : '❌ للأسف ' + P.item + ' غير متوفر حالياً في ' + lname(P.loc) + '. تبغى أقترح لك بديل قريب؟', at: now(), by: w.name });
+      var aLoc = P.loc || (locsOf(w)[0] || ''); P.ansLoc = aLoc;
+      c.msgs.push({ r: 'b', t: ok ? '✅ متوفر' + (P.qty ? ' (' + P.qty + ')' : '') + ' — كم تبغى؟ 🌴' : '❌ للأسف ' + P.item + ' غير متوفر حالياً. تبغى أقترح لك بديل قريب؟', at: now(), by: w.name });
       aud(w.name, 'رد توفر (تجربة خدمة العملاء)', P.item + ' — ' + (ok ? 'متوفر' : 'غير متوفر')); save(); return allFor(w);
     },
     trqOp: function (tok, op, x, reason) {
@@ -9712,6 +9721,7 @@ function renderHome() {
   if (can('bconvRev') && bcPendN() && !(mgr && ME.main)) h += bnr('bconv', (DB.bconv || []).filter(function (r) { return r.status === 'بانتظار الإدراج'; }).map(function (r) { return r.id; }), '<button class="banner warn" onclick="CVTAB=\'b\';BCF.st=\'بانتظار الإدراج\';show(\'convert\')">🔄 ' + esc(t('bcBanner', bcPendN())) + '</button>');
   if (false && puPending().length) h += bnr('pur', puPending().map(function (x) { return x.id; }), '<button class="banner warn" onclick="show(\'purch\')">🛒 ' + esc(t('puPendBanner', puPending().length)) + '</button>');
   if (false && invPendList().length) h += bnr('inv', invPendList().map(function (x) { return x.id; }), '<button class="banner warn" onclick="show(\'invoices\');$(\'ivfPeriod\').value=\'all\';renderInvoices()">🧾 ' + esc(t('ivPendBanner', invPendList().length)) + '</button>');
+  h += waHomeBan();
   h += actHomeBox();
   if (NAVED) { $('v-home').innerHTML = h + navEditor(); return; }
   if (staffDay) h += myDayCard(true);
@@ -12450,6 +12460,10 @@ function waRender() { var ov = $('waOv'); if (!ov) return; var c = waConv(), L =
   ov.innerHTML = h; var ch = $('waChat'); if (ch) ch.scrollTop = ch.scrollHeight; if (!WA.busy) { var ii = $('waIn'); if (ii) ii.focus(); } }
 function waAnsOpen(pid) { var c = (DB.waSim || []).find(function (k) { return k.pend && k.pend.id === pid; }); if (!c) return toast('⚠️ ' + t('waGone'), true);
   ask({ title: '🛒 ' + t('waAskT'), msg: c.pend.item + (c.pend.qty ? ' — ' + c.pend.qty : '') + ' · 📍 ' + ln(c.pend.loc), pick: [['1', '✅ ' + t('waYes')], ['0', '❌ ' + t('waNo')]] }).then(function (r) { if (!r) return; run('waAns', [{ pid: pid, ok: r.v }], '✅ ' + t('waThx')); }); }
+/* 🛒 عميل يسأل: يطلع فوق في الرئيسية للعامل اللي وصله السؤال لين أحد يرد */
+function waHomeBan() { if (!ME || !ME.name) return ''; return (DB.waSim || []).filter(function (c) { return c.pend && !c.pend.ans && (c.pend.sent || []).indexOf(ME.name) > -1; }).map(function (c) { var P = c.pend;
+  return '<div class="waban">🛒 <b>' + esc(t('waAskT')) + ':</b> ' + esc(P.item) + (P.qty ? ' — ' + esc(P.qty) : '') + '<div class="wabtns"><button type="button" class="wayes" onclick="waAnsDo(\'' + esc(P.id) + '\',1)">✅ ' + esc(t('waYes')) + '</button><button type="button" class="wano" onclick="waAnsDo(\'' + esc(P.id) + '\',0)">❌ ' + esc(t('waNo')) + '</button></div></div>'; }).join(''); }
+function waAnsDo(pid, ok) { run('waAns', [{ pid: pid, ok: String(ok) }], '✅ ' + t('waThx')); }
 function trqSimple() { return !isMgr() && !can('trqExec'); }
 function ieRcCalc() { var h = $('ieRcH'); if (!h) return; var c = Number($('ieRC').value), n = Number($('ieBN').value), bu = $('ieBU').value, u = unitT($('ieU').value);
   if ($('ieRC').value === '' || !(c >= 0)) { h.textContent = t('refCtnHint'); return; }
