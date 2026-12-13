@@ -5151,7 +5151,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 333, APP_DATE = '2026-12-13';
+var APP_BUILD = 334, APP_DATE = '2026-12-13';
 var MODE = (typeof location !== 'undefined' && /[?&]demo=1\b/.test(location.search || '')) ? 'demo' : (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
 var WTAG = '', MVT = 'إدخال', TF = 'pending', WLOC = '', CTV = {}, CTX = {}, USERS = [], LSEL = '';
@@ -6660,6 +6660,8 @@ var Demo = (function () {
     waSim: function (tok, op, x) {
       var w = wuser(tok); mgr(w); x = x || {}; D.waSim = D.waSim || []; var L = D.waSim, tms = Date.now(), tm = now(), o;
       var conv = function () { var c = L.find(function (k) { return k.id === String(x.id || ''); }); if (!c) throw new Error('e_type'); return c; };
+      /* ⚡ رد خفيف: المحادثات بس (بدل بيانات النظام كاملة) */
+      var waOut = function (id) { return { waSim: JSON.parse(JSON.stringify(L)), waCur: id }; };
       var route = function (c, first) { var P = c.pend; if (!P || P.ans) return false; if (!first && tms - P.at < 180000) return false; var tg;
         if (first) { tg = D.workers.filter(function (k) { return k.active !== 'موقوف' && k.role !== MANAGER_ROLE && k.nologin !== 'نعم' && locsOf(k).indexOf(P.loc) > -1; }).map(function (k) { return k.name; }); if (!tg.length) tg = mgrsN(); }
         else { tg = D.workers.filter(function (k) { return k.active !== 'موقوف' && (k.role === MANAGER_ROLE || userCan(k, 'trqExec')) && P.sent.indexOf(k.name) < 0; }).map(function (k) { return k.name; }); if (!tg.length) return false; P.tries++; }
@@ -6683,13 +6685,13 @@ var Demo = (function () {
           try { var o0 = JSON.parse(r.text), c0 = (o0.candidates || [])[0] || {}, tx = ((c0.content || {}).parts || []).filter(function (p) { return !p.thought; }).map(function (p) { return p.text || ''; }).join('').trim().replace(/^```(json)?|```$/g, '').trim(); j = JSON.parse(tx.slice(tx.indexOf('{'), tx.lastIndexOf('}') + 1)); } catch (e) { j = null; } return !!j; });
         if (!j || !j.reply) return { reply: '⚠️ (تجربة) ما فهمت الرد — أعد الرسالة.' };
         var ck = j.check && typeof j.check === 'object' && j.check.item && BR.some(function (l) { return l.code === j.check.loc; }) ? j.check : null; return { reply: String(j.reply).slice(0, 1200), check: ck }; };
-      if (op === 'new') { var c0 = { id: 'C' + tms, at: tm, by: w.name, msgs: [], pend: null }; L.push(c0); if (L.length > 50) L.splice(0, L.length - 50); save(); o = allFor(w); o.waCur = c0.id; return o; }
-      if (op === 'poll') { var c1 = conv(); if (route(c1, false)) save(); o = allFor(w); o.waCur = c1.id; return o; }
+      if (op === 'new') { var c0 = { id: 'C' + tms, at: tm, by: w.name, msgs: [], pend: null }; L.push(c0); if (L.length > 50) L.splice(0, L.length - 50); save(); return waOut(c0.id); }
+      if (op === 'poll') { var c1 = conv(); if (route(c1, false)) save(); return waOut(c1.id); }
       if (op === 'say') { var c = conv(), txt = String(x.text || '').trim().slice(0, 600), img = typeof x.img === 'string' && /^data:image\/jpeg;base64,/.test(x.img) && x.img.length < 2500000 ? x.img : '';
         if (!txt && !img) throw new Error('e_reason');
         c.msgs.push({ r: 'c', t: txt || '📷 صورة', img: img ? 1 : 0, at: tm }); var rp = brain(c, txt, img); c.msgs.push({ r: 'b', t: rp.reply, at: now() });
         if (rp.check && (!c.pend || c.pend.ans)) { c.pend = { id: 'WA' + tms, item: String(rp.check.item).slice(0, 80), qty: String(rp.check.qty || '').slice(0, 30), loc: String(rp.check.loc), at: tms, sent: [], tries: 0, ans: null }; route(c, true); }
-        if (c.msgs.length > 80) c.msgs.splice(0, c.msgs.length - 80); save(); o = allFor(w); o.waCur = c.id; return o; }
+        if (c.msgs.length > 80) c.msgs.splice(0, c.msgs.length - 80); save(); return waOut(c.id); }
       throw new Error('e_type');
     },
     waAns: function (tok, x) {
