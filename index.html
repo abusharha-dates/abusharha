@@ -2367,6 +2367,7 @@ select.icuNeed{border-color:#D9826B!important;background:#FFF6F2}
     <label><span data-t="pyAmount"></span><input id="pyAmount" type="number" min="0" step="any" inputmode="decimal"></label>
     <label><span data-t="pyMethod"></span><select id="pyMethod"></select></label>
     <label><span data-t="pyDate"></span><input id="pyDate" type="date"></label>
+    <label><span>الدفع من</span><select id="pySrc"><option value="">🏦 الصندوق / البنك</option><option value="wal">💼 المحفظة</option></select></label>
     <label><span data-t="note"></span><input id="pyNote" data-tph="optionalPh"></label>
   </div>
   <p class="err" id="pyErr"></p>
@@ -5154,7 +5155,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 339, APP_DATE = '2026-12-13';
+var APP_BUILD = 340, APP_DATE = '2026-12-13';
 var MODE = (typeof location !== 'undefined' && /[?&]demo=1\b/.test(location.search || '')) ? 'demo' : (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
 var WTAG = '', MVT = 'إدخال', TF = 'pending', WLOC = '', CTV = {}, CTX = {}, USERS = [], LSEL = '';
@@ -5459,6 +5460,8 @@ function walCalc(D0) {
     else if (m.k === 'ret' && m.st !== 'no') L.push({ d: m.d, s: m.at || m.d, k: 'ret', c: -r2(m.c), b: -r2(m.b), t: '↩️ رجّع لمنذر' + (m.note ? ' — ' + m.note : '') + (m.st === 'pend' ? ' ⏳' : ' ✅'), id: m.id, st: m.st }); });
   (D0.invoices || []).forEach(function (x) { if (x.status || x.payBy !== 'wal' || !x.paySp) return;
     L.push({ d: String(x.date).slice(0, 10), s: String(x.apprAt || x.created || x.date), k: 'inv', c: -r2(x.paySp.c), b: -r2(x.paySp.b), t: '🧾 ' + x.supplier + ' #' + x.id, inv: x.id, sub: 'دخّلها ' + (x.user || '') + (x.apprBy ? ' · دققها ' + x.apprBy + ' ✅' : '') }); });
+  (D0.invPays || []).forEach(function (p) { if (p.src !== 'wal') return; var iv = (D0.invoices || []).find(function (x) { return String(x.id) === String(p.invId); }) || {}, a = r2(p.amount), tr = p.method === 'تحويل';
+    L.push({ d: String(p.date).slice(0, 10), s: String(p.created || p.date), k: 'pay', c: tr ? 0 : -a, b: tr ? -a : 0, t: '🧾 سداد آجل — ' + (iv.supplier || '') + ' #' + p.invId, inv: p.invId, sub: 'سجّلها ' + (p.user || '') }); });
   L.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : String(a.s) < String(b.s) ? -1 : 1; });
   var c = 0, b = 0; L.forEach(function (r) { c += r.c; b += r.b; });
   var pendInv = (D0.invoices || []).filter(function (x) { return x.status === 'بانتظار التعميد'; }),
@@ -6707,6 +6710,9 @@ var Demo = (function () {
         if (c.msgs.length > 80) c.msgs.splice(0, c.msgs.length - 80); save(); return waOut(c.id); }
       throw new Error('e_type');
     },
+    /* 🧭 نصايح المرشد تنحفظ لسند لما تنفتح شاشة المرشد */
+    gdSnap: function (tok, x) { var w = wuser(tok); mgr(w); x = x || {}; var L = (Array.isArray(x.recs) ? x.recs : []).slice(0, 12).map(function (s) { return String(s || '').slice(0, 300); }).filter(Boolean); if (!L.length) return { ok: 0 };
+      D.gdSnap = { at: now(), ym: String(x.ym || '').slice(0, 7), recs: L }; save(); return { ok: 1 }; },
     waAns: function (tok, x) {
       var w = wuser(tok); x = x || {}; var c = (D.waSim || []).find(function (k) { return k.pend && k.pend.id === String(x.pid || ''); }); if (!c) throw new Error('e_type');
       var P = c.pend; if (P.ans) throw new Error('e_trqshortdone'); var ok = String(x.ok) === '1';
@@ -7974,7 +7980,8 @@ var Demo = (function () {
         social: (function () { try { return nrStatus(D, td); } catch (e) { return null; } })(),
         supInv: sdSupInv(D, td),
         sales: sdSales(D, td),
-        exp: sdExp(D, td)
+        exp: sdExp(D, td),
+        ctx: sdCtx(D, txt, td)
       };
       var pr = 'أنت «سند»، مساعد شخصي وسكرتير لمنذر صاحب مؤسسة أبوشرحة للتمور (3 فروع ومستودع في جيزان). تتكلم بلهجة سعودية بيضاء مختصرة ودافئة مثل موظف قريب، بدون مبالغة. المؤسسة في ضائقة مالية وديون، فلا تقترح أشياء مكلفة.\n' +
         'فريقك: ' + st.team.join('، ') + '. وزّع المهام على المختص (owner = المفتاح الإنجليزي). ولو قال «خلّ فلان…» وفلان من people حط اسمه في to (يوصله تنبيه).\n' +
@@ -7984,6 +7991,7 @@ var Demo = (function () {
         'لو قال «أرسلها لفهد/احفظها في ملفاتهم/دخّل بيانات العمال» وهي وثائق عمال: هذا هو hr_doc نفسه — فهد يحفظ المتأكد منه فوراً. ولو طلب يخاطب/يراسل شركة («خاطب هنقرستيشن لفتح حساب»): أضف {"type":"mail","to_name":"اسم الشركة","to_email":"إيميلها لو قاله أو موجود في contacts (وإلا فاضي)","ent":"رقم المؤسسة من ents","subject":"","body":"إيميل رسمي عربي قصير باسم المؤسسة يطلب المطلوب ويذكر إن الأوراق مرفقة","attach":["cr","vat","addr","muni"]} — ما ينرسل إلا بعد موافقته. ولو الأمر للمتجر/سلة/هنقرستيشن/جاهز/كيتا (نزّل منتج، غيّر سعر، تابع الطلبات): task_add مع owner = salman. ولو قال إن وثيقة من docsWaiting هي لعامل معيّن («هذي لفلان»، «حق فلان»، «Unknown هو عابد»): أضف {"type":"hr_assign","id":"رقم الوثيقة من docsWaiting (أو فاضي = آخر وحدة)","worker":"الاسم بالضبط من staff"}. ولو طلب كذا بدون صور: أضف {"type":"hr_save_all"} لحفظ الوثائق المعلقة، وقل له لو فيه وثائق ما وصلتك يرسل صورها. لا تقول إنك سويت شي ما سويته ولا تسجلها مهمة.\n' +
         'عندك صلاحية قراءة كاملة على كل أقسام النظام. هذي المجموعات (الاسم(العدد): الحقول):\n' + sdCols(D) + '\n' +
         'لو تحتاج بيانات مو موجودة فوق عشان تجاوب: أرجع {"need":[{"col":"اسم المجموعة","q":"كلمات بحث","from":"YYYY-MM-DD","to":"","n":30}],"reply":"","actions":[]} وأنا أرجع لك البيانات وتجاوب. فاتورة المورد (invoices) تجيك مع أصنافها والكمية ونصها (half).\n' +
+        'ctx = بيانات جاهزة حسب سؤاله (stock كميات الأصناف اللي ذكرها في كل فرع ومستودع، invoices آخر الفواتير والمدفوع، wallet/custody المحفظة والعهد، transfers التحويلات المفتوحة والنواقص، purchaseReq طلبات الشراء، attToday/notCheckedIn/leaves الحضور، counts الجرد، guide نصايح المرشد، expiring القريب من الانتهاء). جاوب منها مباشرة في reply. استخدم need بس لو المطلوب مو موجود فيها (فترة أقدم أو تفاصيل أكثر) — والبحث يشمل الأرشيف القديم.\n' +
         'المصاريف: exp فيها مصاريف اليوم وأمس وآخر 7 أيام وبنود اليوم — جاوب منها مباشرة بدون need.\n' +
         'المبيعات: sales فيها مبيعات اليوم وأمس وآخر 7 أيام لكل فرع من الإقفالات المعتمدة (asOf = وقت آخر إقفال معتمد، pending = إقفالات تنتظر الاعتماد). سؤال المبيعات في هالفترة جاوبه من sales مباشرة في reply بدون need ولا مهمة، واذكر لو فيه إقفالات معلقة ما انحسبت. لفترة أقدم استخدم need.\n' +
         'أسئلة المعلومات (فاتورة مورد، مبلغ، آخر فاتورة، الفاتورة ما قبل الأخيرة، نصها، متوسط): جاوب في reply على طول بالأرقام من supInv (last مرتب من الأحدث: [0] الأخيرة، [1] ما قبل الأخيرة، half = نصها حسب نصيحة المرشد؛ items = أصنافها: n الاسم، q الكمية، half نص الكمية، u الوحدة). لو طلب قائمة الأصناف اكتبها كاملة في reply سطر لكل صنف: الاسم — نص الكمية + الوحدة. المرشد وفهد شاشات مو موظفين، لا تحول لهم طلب معلومة أبداً. لا تسوي task_add ولا تحولها لأحد ولا تطلب اعتماد. ولو المعلومة مو موجودة في البيانات أبداً: task_add مع "info":true (الجواب يوصله على طول بدون اعتماد).\n' +
@@ -8006,7 +8014,10 @@ var Demo = (function () {
         var lt = (S.tasks || []).slice(-1)[0]; if (lt && typeof __props_ === 'function') { try { var FU = JSON.parse(__props_().getProperty('SDFU') || '[]'); FU.push({ id: lt.id, at: Date.now(), n: sanadWho(pfx).n }); __props_().setProperty('SDFU', JSON.stringify(FU.slice(-30))); } catch (eF) { } }
         return { reply: '📋 استلمت — حوّلتها لـ ' + sanadWho(pfx).n + '. لما تخلص أبلغك، ولو تأخرت أكثر من 10 دقايق أنبهك.', done: done }; }
       var j = null, why = '', body = { contents: [{ role: 'user', parts: parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.4, maxOutputTokens: 8192 } };
-      var FAST = (typeof __fastModel_ === 'function' ? __fastModel_(key) : 'gemini-2.5-flash'), ML = (media.length || hasAudio ? [C.model || FAST, FAST, FAST] : [FAST, C.model || FAST, FAST]).filter(function (m, i, a) { return i === 2 || a.indexOf(m) === i; });
+      /* 💬 رسالة «لحظة…» في التليجرام (تنرسل مرة وحدة من التشغيل الأول) */
+      var tell = function (m0) { try { if (x.via === 'tg' && typeof __sdSend_ === 'function' && typeof __DRY !== 'undefined' && __DRY) __sdSend_(m0); } catch (eT) { } };
+      var heavy = !media.length && !hasAudio && /حلل|تحليل|قارن|مقارن|توقع|دراس|خطه|خطة|استراتيج|ليش نازل|ليش قل|ليش زاد|ليش ارتفع|ليش انخفض/.test(sdNorm(txt)); if (heavy) tell('🧠 أحللها لك — دقيقة…');
+      var FAST = (typeof __fastModel_ === 'function' ? __fastModel_(key) : 'gemini-2.5-flash'), ML = (media.length || hasAudio || heavy ? [C.model || FAST, FAST, FAST] : [FAST, C.model || FAST, FAST]).filter(function (m, i, a) { return i === 2 || a.indexOf(m) === i; });
       ML.some(function (m) { var r; try { r = __gemini_(key, m, body); } catch (e) { why = 'net'; return false; }
         if (r.code !== 200) { why = String(r.code); return r.code === 401 || r.code === 403; }
         var tx = ''; try { var o = JSON.parse(r.text), c0 = (o.candidates || [])[0] || {}; tx = ((c0.content || {}).parts || []).filter(function (p) { return !p.thought; }).map(function (p) { return p.text || ''; }).join('').trim(); if (!tx) { why = c0.finishReason || 'empty'; return false; } } catch (e) { why = 'parse'; return false; }
@@ -8014,7 +8025,7 @@ var Demo = (function () {
         if (!j || typeof j !== 'object') { var mm = t1.match(/"reply"\s*:\s*"((?:[^"\\]|\\.)*)/); j = { reply: mm ? mm[1].replace(/\\n/g, '\n').replace(/\\"/g, '"') : t1.replace(/[{}\[\]"]/g, ' ').slice(0, 1500), actions: [] }; }
         return true; });
       /* 🔎 طلب بيانات: نجيبها ونسأله مرة ثانية عشان يجاوب بالأرقام مباشرة */
-      if (j && Array.isArray(j.need) && j.need.length) { var LK = sdLook(D, j.need), j1 = j; j = null;
+      if (j && Array.isArray(j.need) && j.need.length) { tell('🔎 أدور في البيانات والأرشيف — لحظة…'); var LK = sdLook(D, j.need), j1 = j; j = null;
         parts.push({ text: 'هذي البيانات اللي طلبتها (قراءة فقط):\n' + JSON.stringify(LK) + '\nالحين جاوب منذر مباشرة بالأرقام والتفاصيل في reply (لا تطلب need مرة ثانية، ولا تحولها مهمة).' });
         ML.slice(0, 2).some(function (m) { var r; try { r = __gemini_(key, m, body); } catch (e) { why = 'net'; return false; } if (r.code !== 200) { why = String(r.code); return false; }
           try { var o = JSON.parse(r.text), c0 = (o.candidates || [])[0] || {}, tx = ((c0.content || {}).parts || []).filter(function (p) { return !p.thought; }).map(function (p) { return p.text || ''; }).join('').trim(), t1 = tx.replace(/^```(json)?|```$/g, '').trim(); try { j = JSON.parse(t1); } catch (e) { j = JSON.parse(t1.slice(t1.indexOf('{'), t1.lastIndexOf('}') + 1)); } } catch (e) { j = null; why = 'parse'; return false; }
@@ -8292,19 +8303,19 @@ var Demo = (function () {
       var amt = Math.round(Number(p.amount) * 100) / 100; if (!(amt > 0)) throw new Error('e_amount');
       var rem = Math.round((Number(h.total) - invPaid(invId, D.invPays) - (Number(h.total) > 0 ? crOf(h, D.invoices, D.invPays) : 0)) * 100) / 100; if (amt > rem + 0.001) throw new Error('e_payover|' + rem);
       var method = PAY_METHODS.indexOf(normPay(p.method)) > -1 ? normPay(p.method) : 'نقدي';
-      D.invPays.push({ id: 'PY' + Date.now(), invId: h.id, date: /^\d{4}-\d\d-\d\d$/.test(String(p.date || '')) ? p.date : now().slice(0, 10), amount: amt, method: method, note: String(p.note || '').trim(), user: w.name, created: now() });
-      aud(w.name, 'سداد آجل', 'فاتورة رقم ' + invId + ' (' + h.supplier + '): دفع ' + amt + ' ريال ' + method + ' — المتبقي ' + Math.round((rem - amt) * 100) / 100); save(); return allFor(w);
+      D.invPays.push({ id: 'PY' + Date.now(), invId: h.id, date: /^\d{4}-\d\d-\d\d$/.test(String(p.date || '')) ? p.date : now().slice(0, 10), amount: amt, method: method, src: p.src === 'wal' ? 'wal' : '', note: String(p.note || '').trim(), user: w.name, created: now() });
+      aud(w.name, 'سداد آجل', 'فاتورة رقم ' + invId + ' (' + h.supplier + '): دفع ' + amt + ' ريال ' + method + (p.src === 'wal' ? ' من محفظة ' + walWho(D) : '') + ' — المتبقي ' + Math.round((rem - amt) * 100) / 100); save(); return allFor(w);
     },
     /* ✏️ تعديل طريقة/تاريخ سند سداد (المبلغ ما يتغير) — القديم ينحفظ في السند والسجل، والإدراج ينشال لو تغيّر شي */
     editInvPayment: function (tok, payId, x) {
       var w = wuser(tok); mgr(w); x = x || {}; needReason(x.reason);
       var p = D.invPays.find(function (v) { return v.id === payId; }); if (!p) throw new Error('e_nopay');
-      var m = PAY_METHODS.indexOf(normPay(x.method)) > -1 ? normPay(x.method) : p.method, d = /^\d{4}-\d\d-\d\d$/.test(String(x.date || '')) ? x.date : p.date;
-      if (m === p.method && d === p.date) throw new Error('e_nochange');
+      var m = PAY_METHODS.indexOf(normPay(x.method)) > -1 ? normPay(x.method) : p.method, d = /^\d{4}-\d\d-\d\d$/.test(String(x.date || '')) ? x.date : p.date, sr = x.src === undefined ? (p.src || '') : (x.src === 'wal' ? 'wal' : '');
+      if (m === p.method && d === p.date && sr === (p.src || '')) throw new Error('e_nochange'); var oldSrc = p.src || ''; p.src = sr;
       var old = { method: p.method, date: p.date }, wasP = p.posted;
       p.eds = p.eds || []; p.eds.push({ at: now(), by: w.name, from: old, to: { method: m, date: d }, reason: String(x.reason).trim(), posted: wasP || '' });
       p.method = m; p.date = d; if (wasP) p.posted = '';
-      aud(w.name, 'تعديل دفعة آجل', 'فاتورة رقم ' + p.invId + ': ' + p.amount + ' ريال — ' + (old.method !== m ? old.method + ' ← ' + m : '') + (old.date !== d ? ' تاريخ ' + old.date + ' ← ' + d : '') + (wasP ? ' — انشال الإدراج' : '') + ' — السبب: ' + String(x.reason).trim()); save(); return allFor(w);
+      aud(w.name, 'تعديل دفعة آجل', 'فاتورة رقم ' + p.invId + ': ' + p.amount + ' ريال — ' + (old.method !== m ? old.method + ' ← ' + m : '') + (old.date !== d ? ' تاريخ ' + old.date + ' ← ' + d : '') + (oldSrc !== sr ? (sr === 'wal' ? ' — صارت من المحفظة' : ' — شلناها من المحفظة') : '') + (wasP ? ' — انشال الإدراج' : '') + ' — السبب: ' + String(x.reason).trim()); save(); return allFor(w);
     },
     deleteInvPayment: function (tok, payId, reason) {
       var w = wuser(tok); mgr(w); needReason(reason);
@@ -10578,14 +10589,14 @@ function invPay(id) {
   var x = DB.invoices.find(function (v) { return String(v.id) === String(id); }); if (!x) return; var c = creditInfo(x); PAY_INV = x.id;
   $('pyTitle').textContent = t('pyTitle', x.id, x.supplier); $('pyInfo').textContent = t('pyInfoTxt', num(x.total), num(c.paid), num(c.rem));
   $('pyAmount').value = c.rem > 0 ? String(c.rem) : ''; $('pyMethod').innerHTML = PAY_METHODS.map(function (m) { return '<option value="' + esc(m) + '">' + esc(v(m)) + '</option>'; }).join('');
-  $('pyDate').value = todayS(); $('pyNote').value = ''; $('pyErr').textContent = ''; $('payModal').hidden = false; setTimeout(function () { $('pyAmount').focus(); $('pyAmount').select(); }, 50);
+  $('pyDate').value = todayS(); try { $('pySrc').options[1].text = '💼 محفظة ' + walWho(DB); $('pySrc').value = ME && ME.name === walWho(DB) ? 'wal' : ''; } catch (eS) { } $('pyNote').value = ''; $('pyErr').textContent = ''; $('payModal').hidden = false; setTimeout(function () { $('pyAmount').focus(); $('pyAmount').select(); }, 50);
 }
 function invPaySave() {
   var a = Number($('pyAmount').value); if (!(a > 0)) { $('pyErr').textContent = t('e_amount'); return; }
   var x = DB.invoices.find(function (v) { return String(v.id) === String(PAY_INV); }), c = creditInfo(x);
   if (a > c.rem + 0.001) { $('pyErr').textContent = t('e_payover', num(c.rem)); return; }
   $('payModal').hidden = true; IVOPEN[PAY_INV] = true;
-  run('addInvPayment', [PAY_INV, { amount: a, method: $('pyMethod').value, date: $('pyDate').value, note: $('pyNote').value }], a >= c.rem - 0.001 ? t('pyDoneFull', PAY_INV) : t('pyDonePart', num(a), num(Math.round((c.rem - a) * 100) / 100)));
+  run('addInvPayment', [PAY_INV, { amount: a, method: $('pyMethod').value, date: $('pyDate').value, src: $('pySrc') ? $('pySrc').value : '', note: $('pyNote').value }], a >= c.rem - 0.001 ? t('pyDoneFull', PAY_INV) : t('pyDonePart', num(a), num(Math.round((c.rem - a) * 100) / 100)));
 }
 function invPayDel(pid) { ask({ title: t('pyDelQ'), msg: t('pyDelMsg'), reason: true, danger: true, ok: t('delBtn') }).then(function (r) { if (r) run('deleteInvPayment', [pid, r], t('pyDeleted')); }); }
 function payBadge(p) { return '<span class="st ' + (p === 'آجل' ? 'bad' : p === 'نقدي' ? 'ok' : 'info') + '">' + esc(v(p)) + '</span>'; }
@@ -10594,15 +10605,15 @@ function payHist(x) {
   var P = DB.invPays.filter(function (p) { return String(p.invId) === String(x.id); }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }), c = creditInfo(x), mg = isMgr();
   return '<div class="payh"><b>💵 ' + esc(t('pyHist')) + '</b> <small class="muted">' + esc(t('crPaidRem', num(c.paid), num(c.rem))) + '</small>' + (P.length ? '<div class="pyl">' + P.map(function (p) {
     var ed = (p.eds || []).slice(-1)[0];
-    return '<div class="pyr"><div class="pyr1"><span class="pyd">' + esc(p.date) + '</span>' + (mg && p.id ? '<button type="button" class="pym" onclick="event.stopPropagation();invPayEd(' + q(p.id) + ')">' + esc(v(p.method)) + ' ▾</button>' : '<span class="pym ro">' + esc(v(p.method)) + '</span>') + '<b class="pya">' + num(p.amount) + '</b>' + (mg && p.id ? '<button type="button" class="ghost sm pyx" onclick="event.stopPropagation();invPayDel(' + q(p.id) + ')">✕</button>' : '') + '</div>' +
+    return '<div class="pyr"><div class="pyr1"><span class="pyd">' + esc(p.date) + '</span>' + (mg && p.id ? '<button type="button" class="pym" onclick="event.stopPropagation();invPayEd(' + q(p.id) + ')">' + esc(v(p.method)) + ' ▾</button>' : '<span class="pym ro">' + esc(v(p.method)) + '</span>') + '<b class="pya">' + num(p.amount) + '</b>' + (p.src === 'wal' ? ' <span class="chip">💼</span>' : '') + (mg && p.id ? '<button type="button" class="ghost sm pyx" onclick="event.stopPropagation();invPayDel(' + q(p.id) + ')">✕</button>' : '') + '</div>' +
       '<div class="pyr2"><bdi>' + esc(nmT(p.user)) + '</bdi>' + (p.id ? postChip('pay', p.id, p.posted) : '') + '</div>' + (p.note ? '<small class="pyn">' + esc(p.note) + '</small>' : '') + (ed ? '<small class="pyn">✏️ ' + esc(t('pyEdWas', [ed.from.method !== ed.to.method ? v(ed.from.method) : '', ed.from.date !== ed.to.date ? ed.from.date : ''].filter(Boolean).join(' · '), nmT(ed.by))) + '</small>' : '') + '</div>';
   }).join('') + '</div>' : '<p class="muted" style="margin:6px 0 0">' + esc(t('pyNone')) + '</p>') + '</div>';
 }
 function invPayEd(pid) {
   var p = (DB.invPays || []).find(function (k) { return k.id === pid; }); if (!p) return;
-  ask({ title: t('pyEdT', num(p.amount)), html: '<b>' + esc(t('pyMethod')) + ':</b><span class="mpick">' + PAY_METHODS.map(function (m) { return '<label class="pchk"><input type="radio" name="pyEdM" value="' + esc(m) + '"' + (m === p.method ? ' checked' : '') + '> ' + esc(v(m)) + '</label>'; }).join('') + '</span><label style="display:block;margin-top:8px"><b>' + esc(t('pyDate')) + ':</b> <input type="date" id="pyEdD" value="' + esc(p.date) + '"></label>' + (p.posted ? '<p class="mr2warn" style="margin:8px 0 0">⚠️ ' + esc(t('pyEdPosted')) + '</p>' : ''), reason: true, ok: '💾 ' + t('save'),
-    collect: function () { var m = (document.querySelector('input[name="pyEdM"]:checked') || {}).value, d = $('pyEdD').value; if (m === p.method && d === p.date) return t('e_nochange'); return { method: m, date: d }; } })
-    .then(function (r) { if (r && r.v) run('editInvPayment', [pid, { method: r.v.method, date: r.v.date, reason: r.reason }], '✅ ' + t('pyEdDone')); });
+  ask({ title: t('pyEdT', num(p.amount)), html: '<b>' + esc(t('pyMethod')) + ':</b><span class="mpick">' + PAY_METHODS.map(function (m) { return '<label class="pchk"><input type="radio" name="pyEdM" value="' + esc(m) + '"' + (m === p.method ? ' checked' : '') + '> ' + esc(v(m)) + '</label>'; }).join('') + '</span><label style="display:block;margin-top:8px"><b>' + esc(t('pyDate')) + ':</b> <input type="date" id="pyEdD" value="' + esc(p.date) + '"></label><label class="ntRd"><input type="checkbox" id="pyEdW"' + (p.src === 'wal' ? ' checked' : '') + '> 💼 الدفع كان من محفظة ' + esc(walWho(DB)) + '</label>' + (p.posted ? '<p class="mr2warn" style="margin:8px 0 0">⚠️ ' + esc(t('pyEdPosted')) + '</p>' : ''), reason: true, ok: '💾 ' + t('save'),
+    collect: function () { var m = (document.querySelector('input[name="pyEdM"]:checked') || {}).value, d = $('pyEdD').value, sw = $('pyEdW') && $('pyEdW').checked ? 'wal' : ''; if (m === p.method && d === p.date && sw === (p.src || '')) return t('e_nochange'); return { method: m, date: d, src: sw }; } })
+    .then(function (r) { if (r && r.v) run('editInvPayment', [pid, { method: r.v.method, date: r.v.date, src: r.v.src, reason: r.reason }], '✅ ' + t('pyEdDone')); });
 }
 function renderCreditCard() {
   var S = {}; creditOpen().forEach(function (x) { var c = creditInfo(x), s = S[x.supplier] || (S[x.supplier] = { n: 0, rem: 0, total: 0, oldest: '' }); s.n++; s.rem += c.rem; s.total += x.total; if (!s.oldest || x.date < s.oldest) s.oldest = x.date; });
@@ -11728,9 +11739,12 @@ function gdJourney(key) {
 function gdBars(rows, fmt) { var mx = Math.max.apply(null, rows.map(function (r) { return r.v; }).concat([1])); return rows.map(function (r) { return '<div class="gdhb"><span>' + r.l + '</span><div class="gdtr"><i style="width:' + Math.max(2, r.v / mx * 100).toFixed(0) + '%;background:' + (r.c || 'var(--palm,#5A3A22)') + '"></i></div><b>' + (fmt ? fmt(r) : num(gdR(r.v))) + '</b></div>'; }).join(''); }
 function gdTbl(id, head, rows) { return '<div class="tbl"><table class="gdt" data-gd="' + esc(id) + '"><thead><tr>' + head.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' + (rows.length ? rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return '<td' + (i && typeof c === 'number' ? ' class="n"' : '') + '>' + (typeof c === 'number' ? num(c) : c) + '</td>'; }).join('') + '</tr>'; }).join('') : '<tr><td colspan="' + head.length + '" class="muted">' + esc(t('noData')) + '</td></tr>') + '</tbody></table></div>'; }
 function gdKp(l, v, s, cls) { return '<div class="gdkp"><small>' + esc(l) + '</small><b>' + v + '</b>' + (s ? '<em class="' + (cls || '') + '">' + s + '</em>' : '') + '</div>'; }
+var GD_SNAP = '';
+function gdSnapSave(REC) { try { if (MODE === 'demo' || !REC || !REC.length) return; var strip = function (s) { return String(s || '').replace(/<[^>]+>/g, '').trim(); }, L = REC.slice(0, 12).map(function (r) { return (r.ic || '') + ' ' + strip(r.t) + ': ' + strip(r.f) + (r.a ? ' ← ' + strip(r.a) : ''); }), key = GD.ym + '|' + todayS() + '|' + L.length;
+  if (GD_SNAP === key) return; GD_SNAP = key; api('gdSnap', { ym: GD.ym, recs: L }).catch(function () { GD_SNAP = ''; }); } catch (e) { } }
 function renderGuide() {
   var box = $('v-guide'); if (!box) return; if (!isMgr()) { box.innerHTML = ''; return; }
-  if (!GD.ym) GD.ym = gdYM(todayS()); var R = gdCalc(), REC = gdRecs(R), h = '';
+  if (!GD.ym) GD.ym = gdYM(todayS()); var R = gdCalc(), REC = gdRecs(R), h = ''; gdSnapSave(REC);
   var ms = []; for (var i = 0; i < 12; i++) ms.push(gdPrevYM(gdYM(todayS()), i));
   h += '<div class="card gdtop"><h2>🧭 ' + esc(t('guide')) + '</h2><p class="hint">' + esc(t('gdHint')) + '</p><div class="filters noprint"><select onchange="GD.ym=this.value;renderGuide()">' + ms.map(function (m) { return '<option value="' + m + '"' + (m === GD.ym ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select>' +
     '<label class="gdtrip">🚚 ' + esc(t('gdTripL')) + ' <input type="number" min="0" inputmode="decimal" value="' + esc(GD.trip === '' ? (gdTrip() || '') : GD.trip) + '" onchange="GD.trip=this.value;try{localStorage.setItem(\'gd_trip\',this.value)}catch(e){};renderGuide()"></label>' +
@@ -13169,7 +13183,7 @@ function acDocsH() {
   var E = entCfg(DB), own = !sdRO('acct'); if (!ENTT || !E.some(function (e) { return e.id === ENTT; })) ENTT = E[0].id; var e = E.find(function (k) { return k.id === ENTT; }), td = todayS();
   var h = '<div class="card"><h3>📁 الأوراق والاشتراكات</h3><div class="ipseg" style="margin-bottom:6px">' + E.map(function (x) { return '<label><input type="radio" name="entT"' + (x.id === ENTT ? ' checked' : '') + ' onchange="ENTT=\'' + x.id + '\';renderAcct()"><span>🏢 ' + esc(x.name.replace(/^مؤسسة\s*/, '').split(' ')[0]) + ' — ' + esc((x.brs || []).join(' + ') || '') + '</span></label>'; }).join('') + (own ? '<label><input type="radio" name="entT" onchange="entEdit()"><span>➕</span></label>' : '') + '</div><p class="hint">' + esc(e.name) + (e.vat ? ' · مسجلة ضريبة' : '') + (own ? ' · <button type="button" class="ghost sm" onclick="entEdit(\'' + e.id + '\')">✏️</button>' : '') + '</p></div>';
   var row = function (s0) { var k0 = (ENT_K.find(function (k) { return k[0] === s0.k; }) || ['', '📎'])[1], dl = s0.exp ? Math.round((new Date(s0.exp) - new Date(td)) / 864e5) : null, st = !s0.exp ? (s0.file ? '<span class="amt-pos">✅ مرفوع</span>' : '<span class="muted">—</span>') : dl < 0 ? '<span class="amt-neg">🔴 منتهي ' + esc(s0.exp) + '</span>' : dl <= 30 ? '<span class="amt-neg">⚠️ بعد ' + dl + ' يوم</span>' : '<span class="amt-pos">✅ ' + esc(s0.exp) + '</span>';
-    return '<div class="walrow"><span><b>' + k0 + (s0.name ? ' — ' + esc(s0.name) : '') + '</b><small>' + (s0.no ? 'رقم ' + esc(s0.no) + ' · ' : '') + (s0.email ? esc(s0.email) + ' · ' : '') + (s0.fee ? 'الرسوم ' + num(s0.fee) + ' · ' : '') + (s0.file ? '📎 مرفق' : '⚠️ بدون ملف') + '</small></span><span style="text-align:end">' + st + (own ? '<br><button type="button" class="ghost sm" onclick="entSub(\'' + e.id + '\',\'' + s0.id + '\')">✏️</button><button type="button" class="ghost sm" onclick="entArch(\'' + e.id + '\',\'' + s0.id + '\')">🗄️</button>' : '') + '</span></div>'; };
+    return '<div class="walrow"><span><b>' + k0 + (s0.name ? ' — ' + esc(s0.name) : '') + '</b><small>' + (s0.no ? 'رقم ' + esc(s0.no) + ' · ' : '') + (s0.email ? esc(s0.email) + ' · ' : '') + (s0.fee ? 'الرسوم ' + num(s0.fee) + ' · ' : '') + (s0.file ? '📎 مرفق' : '⚠️ بدون ملف') + '</small></span><span style="text-align:end">' + st + (s0.file && !/^data:/.test(String(s0.file)) ? '<br><a class="ghost sm" href="https://drive.google.com/file/d/' + encodeURIComponent(s0.file) + '/view" target="_blank" rel="noopener">👁️ عرض</a> <a class="ghost sm" href="https://drive.google.com/uc?export=download&id=' + encodeURIComponent(s0.file) + '" target="_blank" rel="noopener">⬇️ تنزيل</a>' : '') + (own ? '<br><button type="button" class="ghost sm" onclick="entSub(\'' + e.id + '\',\'' + s0.id + '\')">✏️</button><button type="button" class="ghost sm" onclick="entArch(\'' + e.id + '\',\'' + s0.id + '\')">🗄️</button>' : '') + '</span></div>'; };
   var subs = (e.subs || []).filter(function (s0) { return !s0.off; }), grp = [''].concat(e.brs || []);
   grp.forEach(function (b) { var L = subs.filter(function (s0) { return (s0.br || '') === b; }); h += '<div class="card"><h4 style="margin:0 0 6px">' + (b ? '🏪 فرع ' + esc(b) : '🔗 مشتركة للمؤسسة') + '</h4>' + (L.length ? L.map(row).join('') : '<p class="muted">ما فيه أوراق لسى</p>') + (own ? '<button type="button" class="btn sm" onclick="entSub(\'' + e.id + '\',\'\',\'' + esc(b) + '\')">➕ ورقة أو اشتراك</button>' : '') + '</div>'; });
   var S = DB.sanad || {}, ML = (S.mails || []).slice(-8).reverse(); if (ML.length) h += '<div class="card"><h4 style="margin:0 0 6px">✉️ الإيميلات</h4>' + ML.map(function (m) { return '<div class="walrow"><span><b>' + esc(m.toName) + '</b><small>' + esc(m.subj) + ' · ' + esc(shortDate(m.at)) + '</small></span><span>' + (m.st === 'sent' ? '✅ انرسل' : m.st === 'no' ? '❌' : '⏳ مسودة' + (own ? ' <button type="button" class="primary sm" onclick="entMail(\'' + m.id + '\')">👁️ راجع وأرسل</button>' : '')) + '</span></div>'; }).join('') + '</div>';
@@ -13736,6 +13750,32 @@ function sdIsQ(t) { t = String(t || '').trim(); return /[؟?]\s*$/.test(t) || /^
 function sdExp(D0, td) { try { var y = sdAdd(td, -1), w7 = sdAdd(td, -6), R = { today: 0, yesterday: 0, last7: 0, byPay7: {}, todayItems: [] };
   (D0.expenses || []).forEach(function (e) { if (e.void || e.status === 'ملغى' || (e.kind && e.kind !== 'مصروف')) return; var d = String(e.date || '').slice(0, 10), a = Number(e.amount) || 0; if (d < w7) return; R.last7 += a; R.byPay7[e.pay || '-'] = (R.byPay7[e.pay || '-'] || 0) + a; if (d === y) R.yesterday += a; if (d === td) { R.today += a; if (R.todayItems.length < 15) R.todayItems.push({ desc: String(e.desc || e.kind || '').slice(0, 60), amount: a, pay: e.pay || '', by: e.user || '' }); } });
   return R; } catch (e) { return null; } }
+/* 🗂️ «ملف جاهز» حسب السؤال: يعرف الشاشة من كلامك ويجيب ملخصها قبل الذكاء (جواب من أول مرة) */
+function sdNorm(s) { return String(s || '').replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ً-ْـ]/g, '').toLowerCase(); }
+function sdCtx(D0, txt, td) { var R = {}; try {
+  var q = sdNorm(txt), has = function (re) { return re.test(q); }, LN = function (c) { var l = (D0.locations || []).find(function (x) { return x.code === c; }); return l ? l.name : c; };
+  var STOP = /^(عندنا|عندكم|عندك|كم|باقي|في|من|على|عن|وش|ايش|هل|متوفر|موجود|كميه|المخزون|مخزون|فرع|الفرع|اليوم|امس|سند|يا|لي|كذا|حق|مع|هذا|هذي|ابغى|ابي|اعطني|عطني|زودني|كيلو|كرتون|حبه|الحين|اخر|رصيد|محفظه|بصم|مين|التحويلات|تحويل|مفتوحه|نصايح|قربت)$/;
+  var toks = q.split(/[\s،,.?؟!:]+/).map(function (w) { return w.replace(/^ال/, ''); }).filter(function (w) { return w.length >= 3 && !STOP.test(w) && !STOP.test('ال' + w); });
+  if (has(/فاتور|مورد|اجل|سداد|دين|ديون/)) R.invoices = (D0.invoices || []).slice(-12).reverse().map(function (v) { var pd = (D0.invPays || []).filter(function (p) { return String(p.invId) === String(v.id); }).reduce(function (a, p) { return a + (Number(p.amount) || 0); }, 0); return { id: v.id, date: String(v.date).slice(0, 10), sup: v.supplier, total: v.total, pay: v.payType, status: v.status || 'معتمد', paid: Math.round(pd * 100) / 100 }; });
+  if (has(/محفظ|علي|صندوق|بنك|عهد|رصيد|كاش|نقد/)) { try { var W = walCalc(D0); R.wallet = { who: W.nm, cash: W.c, bank: W.b }; } catch (e) { } try { var CB = custodyBy(D0.expenses || []); R.custody = Object.keys(CB).map(function (k) { return { name: k, balance: CB[k].bal }; }).filter(function (x) { return x.balance; }); } catch (e) { } }
+  if (has(/تحويل|نقل|نقص|ناقص|طلب|وصل|استلم/)) R.transfers = (D0.trq || []).filter(function (r) { return r.status === 'جديد' || r.status === 'قيد النقل' || ((r.shortage || r.sendShort) && !r.shortRes && !r.sendRes); }).slice(-12).map(function (r) { return { id: r.id, from: LN(r.from), to: LN(r.to), status: r.status, lines: (r.lines || []).length, at: String(r.created || '').slice(0, 16), shortage: r.shortage || r.sendShort ? 1 : 0, why: r.sendWhy || r.shortWhy || '' }; });
+  if (has(/مشتري|شراء|نواقص|ناقص|طلب/)) R.purchaseReq = (D0.prq || []).filter(function (p) { return ['ملغي', 'ملغى', 'منجز', 'تم', 'مكتمل'].indexOf(p.status) < 0; }).slice(-15).map(function (p) { return { item: p.itemName || p.item, qty: p.qty, to: LN(p.to), at: String(p.created || '').slice(0, 10), status: p.status || '' }; });
+  if (has(/حضور|بصم|غياب|غايب|تاخير|متاخر|دوام|اجاز|موظف|عامل|عمال/)) { var tin = (D0.attendance || []).filter(function (a) { return String(a.date).slice(0, 10) === td && a.type === 'حضور' && !a.void; }), inN = tin.map(function (a) { return a.name; });
+    R.attToday = tin.map(function (a) { return a.name + ' ' + String(a.time || '').slice(11, 16) + (a.ps ? ' (دوامه ' + a.ps + ')' : '') + (Number(a.lt) > 0 ? ' تأخير ' + a.lt + 'د' : ''); });
+    R.notCheckedIn = (D0.workers || []).filter(function (k) { return k.active !== 'موقوف' && k.role !== 'مدير' && k.nologin !== 'نعم' && inN.indexOf(k.name) < 0; }).map(function (k) { return k.name; }).slice(0, 40);
+    R.leaves = (D0.hrLeave || []).filter(function (l) { return !l.off && !l.back && String(l.from) <= td && (!l.to || String(l.to) >= sdAdd(td, -3)); }).map(function (l) { return l.name + ' ' + l.from + '←' + (l.to || ''); }); }
+  if (has(/جرد/)) R.counts = (D0.bcounts || []).slice(-10).reverse().map(function (c) { return { loc: LN(c.loc), cat: c.cat, status: c.status, mode: c.mode || '', at: String(c.apprAt || c.confAt || c.startAt || '').slice(0, 10) }; });
+  if (has(/صيان/)) R.maintLast7 = (D0.maint || []).filter(function (m) { return String(m.date) >= sdAdd(td, -7); }).length;
+  if (has(/مهم|مهام|شغل/)) R.tasksOpen = (D0.tasks || []).filter(function (t) { return t.status === 'جديدة'; }).slice(-15).map(function (t) { return (t.title || t.itemName || '') + ' ← ' + (t.worker || ''); });
+  if (has(/مرشد|نصيح|نصايح|توصي|اقتراح/)) R.guide = D0.gdSnap || { note: 'المرشد ما انفتح من فترة — افتح شاشة المرشد مرة عشان تتحدث النصايح' };
+  if (has(/متجر|سله|اوردر|عميل|عملاء|واتس/)) R.waOpen = (D0.waSim || []).filter(function (c) { return c.pend && !c.pend.ans; }).map(function (c) { return c.pend.item; });
+  if (has(/نتها|نتهي|صلاحي/)) R.expiring = (D0.stock || []).filter(function (s) { return Number(s.qty) > 0 && s.expiry && String(s.expiry).slice(0, 10) <= sdAdd(td, 60); }).slice(0, 25).map(function (s) { var it = (D0.items || []).find(function (i) { return String(i.code) === String(s.item); }) || {}; return (it.name || s.item) + ' @' + LN(s.loc) + ' ' + String(s.expiry).slice(0, 10) + ' (' + s.qty + ')'; });
+  if (has(/باقي|متوفر|موجود|عندنا|عندكم|كميه|مخزون|وين|فين|كم كرتون|كم حبه|كم كيلو/) || !Object.keys(R).length) {
+  if (toks.length) { var H = (D0.items || []).map(function (it) { var n = sdNorm(it.name), sc = toks.filter(function (w) { return n.indexOf(w) > -1; }).length; return { it: it, sc: sc }; }).filter(function (h) { return h.sc > 0; }).sort(function (a, b) { return b.sc - a.sc; }).slice(0, 10);
+    if (H.length) R.stock = H.map(function (h) { var rows = (D0.stock || []).filter(function (s) { return String(s.item) === String(h.it.code) && Number(s.qty) > 0; }); return { item: h.it.name, code: h.it.code, unit: h.it.unit || '', perCtn: h.it.perCtn || '', total: rows.reduce(function (a, s) { return a + Number(s.qty); }, 0), at: rows.map(function (s) { return LN(s.loc) + ': ' + s.qty + (s.expiry ? ' (ينتهي ' + String(s.expiry).slice(0, 10) + ')' : ''); }) }; }); }
+  }
+  var js = JSON.stringify(R); if (js.length > 14000) Object.keys(R).forEach(function (k) { if (Array.isArray(R[k])) R[k] = R[k].slice(0, 5); });
+  } catch (e) { R.err = String(e && e.message || e).slice(0, 80); } return R; }
 function sdTeamPfx(txt) { var m0 = String(txt || '').trim().match(/^(سلمان|ريم|نور|فهد|أمين|امين|راشد)[،,:\s]/); return m0 ? { 'سلمان': 'salman', 'ريم': 'reem', 'نور': 'noor', 'فهد': 'fahd', 'أمين': 'amin', 'امين': 'amin', 'راشد': 'rashed' }[m0[1]] : ''; }
 /* 🔀 سند يختار المختص من نص الطلب */
 /* ℹ️ طلب معلومة مو شغل: «زودني/أعطني/كم/وش/أبغى أعرف/أرسل لي الفاتورة» */
@@ -13995,7 +14035,7 @@ function sdLiteDone(id) { ask({ title: '✅ ' + t('sdSt_done'), html: '<textarea
 function sdLiteNote(id) { ask({ title: '💬', html: '<textarea id="sdLn" rows="3" style="width:100%"></textarea>', ok: t('sdSend'), collect: function () { var n0 = $('sdLn').value.trim(); return n0 ? { n: n0 } : t('sdReplyPh'); } }).then(function (r) { if (r && r.v) run('sanadOp', ['note', { id: id, note: r.v.n }], '✅', renderSanad); }); }
 function sdLitePhoto(f) { if (!f) return; var fr = new FileReader(); fr.onload = function (e) { var img = new Image(); img.onload = function () { var sc = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); SDL.media.push({ mime: 'image/jpeg', b64: c.toDataURL('image/jpeg', 0.85).split(',')[1] }); renderSanad(); }; img.src = e.target.result; }; fr.readAsDataURL(f); }
 function sdLiteUp() { var tx = $('sdUx').value.trim(); if (!tx) return toast('⚠️ ' + t('sdUpText'), true); var md = SDL.media.slice(); run('sanadUp', [{ kind: SDL.kind, title: $('sdUt').value.trim(), text: tx, media: md }], '📨 ' + t('sdUpSent'), function () { SDL.media = []; renderSanad(); }); }
-var SD_CHG = [['339', 'سند: المصاريف جاهزة + فهد يشوف أوقات البصمة والتأخير'], ['338', 'المساعدين يجاوبون الأسئلة فوراً بلسانهم + لوحة راشد للتطوير'], ['337', 'تسريع سند: موديل سريع + المبيعات جاهزة + فهد ينفذ مباشرة'], ['336', 'تاريخ الانتهاء إجباري في الفواتير + تنبيه قبل الانتهاء بشهرين'], ['335', 'العامل يرد على سؤال العميل من التليجرام (✅/❌) + ردود بوت خدمة العملاء'], ['334', 'تسريع تجربة خدمة العملاء'], ['332', 'التحديث التلقائي: النظام يركّب نفسه'], ['330', 'الأرشيف + الفتح السريع من آخر نسخة'], ['329', 'نقص التحويل + تنبيه رجوع الإجازة + تجربة واتساب'], ['328', 'أرشيف الجرد بالشهر'], ['327', 'الجرد الثاني والعشوائي + مطابقة الصندوق بالتفاصيل'], ['252', 'فهد بالأوامر لمنذر ومسؤول الموارد (معاذ): الدوام، السلف، الخصومات، الإجازات، الرواتب — بتأكيد ✅'], ['250', 'صندوق الرسوم عند أمين + أخبار المقابل المالي'], ['246', 'سند يقرأ صفحات أبشر وقوى ويحفظها في ملفات العمال + تنبيهات 20/15/10/5'], ['242', 'لوحة الأشهر المرفوعة (✅ ⚠️ ⬜) في رفع البيانات'], ['241', 'العطارة تنحفظ مع ملف الشهر'], ['240', 'إصلاح قراءة «إجمالي المبيعات» في ملف الشهر'], ['239', 'زر الرجوع من شاشات الفريق يرجع لسند'], ['238', 'البحث الذكي: «فهمت سؤالك كذا» + يسأل لو مو متأكد + يتعلّم + مقارنة شهرية + تتبع صنف كامل'], ['234', 'المايك يسمع لين تخلص كلامك']];
+var SD_CHG = [['340', 'سند يعرف كل الشاشات + يدور في الأرشيف + التحليل بالموديل القوي + تنزيل أوراق أمين + سداد الآجل من المحفظة'], ['339', 'سند: المصاريف جاهزة + فهد يشوف أوقات البصمة والتأخير'], ['338', 'المساعدين يجاوبون الأسئلة فوراً بلسانهم + لوحة راشد للتطوير'], ['337', 'تسريع سند: موديل سريع + المبيعات جاهزة + فهد ينفذ مباشرة'], ['336', 'تاريخ الانتهاء إجباري في الفواتير + تنبيه قبل الانتهاء بشهرين'], ['335', 'العامل يرد على سؤال العميل من التليجرام (✅/❌) + ردود بوت خدمة العملاء'], ['334', 'تسريع تجربة خدمة العملاء'], ['332', 'التحديث التلقائي: النظام يركّب نفسه'], ['330', 'الأرشيف + الفتح السريع من آخر نسخة'], ['329', 'نقص التحويل + تنبيه رجوع الإجازة + تجربة واتساب'], ['328', 'أرشيف الجرد بالشهر'], ['327', 'الجرد الثاني والعشوائي + مطابقة الصندوق بالتفاصيل'], ['252', 'فهد بالأوامر لمنذر ومسؤول الموارد (معاذ): الدوام، السلف، الخصومات، الإجازات، الرواتب — بتأكيد ✅'], ['250', 'صندوق الرسوم عند أمين + أخبار المقابل المالي'], ['246', 'سند يقرأ صفحات أبشر وقوى ويحفظها في ملفات العمال + تنبيهات 20/15/10/5'], ['242', 'لوحة الأشهر المرفوعة (✅ ⚠️ ⬜) في رفع البيانات'], ['241', 'العطارة تنحفظ مع ملف الشهر'], ['240', 'إصلاح قراءة «إجمالي المبيعات» في ملف الشهر'], ['239', 'زر الرجوع من شاشات الفريق يرجع لسند'], ['238', 'البحث الذكي: «فهمت سؤالك كذا» + يسأل لو مو متأكد + يتعلّم + مقارنة شهرية + تتبع صنف كامل'], ['234', 'المايك يسمع لين تخلص كلامك']];
 /* 🛠️ راشد (Claude) — لوحة التطوير: طلباتك ومراحلها + آخر التحديثات اللي انركّبت */
 function sdRashed() { var S = (DB.sanad || {}), L = (S.tasks || []).filter(function (k) { return k.owner === 'rashed'; }).slice().reverse();
   var grp = function (st) { return L.filter(function (k) { return tkStage(k) === st; }); }, sec = function (ic, ttl, A, emp) { return '<div class="rsec"><b>' + ic + ' ' + esc(ttl) + ' (' + A.length + ')</b>' + (A.length ? A.slice(0, 12).map(function (T) { return '<button type="button" class="tkrow" onclick="tkOpen(\'' + T.id + '\')"><span><b>' + esc(T.t) + '</b><small>' + esc(shortDate(T.at)) + '</small></span></button>'; }).join('') : '<p class="muted" style="margin:4px 0">' + esc(emp) + '</p>') + '</div>'; };
