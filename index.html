@@ -5151,7 +5151,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 330, APP_DATE = '2026-12-13';
+var APP_BUILD = 332, APP_DATE = '2026-12-13';
 var MODE = (typeof location !== 'undefined' && /[?&]demo=1\b/.test(location.search || '')) ? 'demo' : (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
 var WTAG = '', MVT = 'إدخال', TF = 'pending', WLOC = '', CTV = {}, CTX = {}, USERS = [], LSEL = '';
@@ -9415,7 +9415,7 @@ function uiBar(vis) {
 }
 /* ================= 🗂️ أقسام الشريط (زي تطبيقات البنوك) — ترتيب وشكل فقط ================= */
 var SEC_IDS = ['home', 'wh', 'br', 'hr', 'more'], SEC_ICO = { home: 'home', wh: 'warehouse', br: 'stores', hr: 'hr', more: 'menu' };
-var SEC_DEF = { home: ['guide', 'close', 'safe', 'post', 'mrep', 'invoices', 'dash'], wh: ['recv', 'trq', 'where', 'items', 'prc', 'convert', 'bcount', 'dmg'], br: ['expenses', 'maint'], hr: ['pass', 'hr', 'tmz', 'obl', 'profit', 'att', 'audit'], more: ['log', 'purch', 'tasks', 'upl'] };
+var SEC_DEF = { home: ['guide', 'close', 'safe', 'post', 'mrep', 'invoices', 'dash', 'wasim'], wh: ['recv', 'trq', 'where', 'items', 'prc', 'convert', 'bcount', 'dmg'], br: ['expenses', 'maint'], hr: ['pass', 'hr', 'tmz', 'obl', 'profit', 'att', 'audit'], more: ['log', 'purch', 'tasks', 'upl'] };
 var CURSEC = 'home', SECED = null, SECPOP = '';
 function secOn() { return V2 && typeof ME !== 'undefined' && ME && (isMgr() || /مشرف/.test(String(ME.role || ''))); }
 function secLbl(s) { return t({ home: 'home', wh: 'secWh', br: 'secBr', hr: 'secHr', more: 'uiMore' }[s]); }
