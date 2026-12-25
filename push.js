@@ -16,8 +16,10 @@ self.addEventListener('fetch', function (e) {
 self.addEventListener('push', function (e) {
   var d = {}; try { d = e.data.json(); } catch (x) { }
   /* 400: يبلّغ الخادم إن الإشعار وصل هذا الجوال (بدون نصه) */
-  if (d.v && d.y) e.waitUntil(fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'pnGot', args: [d.v, d.y] }) }).catch(function () { }));
-  e.waitUntil(self.registration.showNotification(d.t || '🔔 أبوشرحة', { body: d.b || '', tag: d.k || 'x', renotify: true, icon: 'icon-192.png', badge: 'icon-192.png', dir: d.l === 'hi' || d.l === 'bn' ? 'ltr' : 'rtl', lang: d.l || 'ar', data: { g: d.g || '', c: d.c || '', i: d.i || '' } }));
+  if (d.v && d.y) e.waitUntil(fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'pnGot', args: [d.v, d.y, d.m || ''] }) }).catch(function () { }));
+  /* 417: الجديد عن نفس الشي يشيل القديم (بعض الجوالات ما تشيله لحالها) */
+  var old = self.registration.getNotifications ? self.registration.getNotifications({ tag: d.k || 'x' }).then(function (L) { L.forEach(function (n) { n.close(); }); }).catch(function () { }) : Promise.resolve();
+  e.waitUntil(old.then(function () { return self.registration.showNotification(d.t || '🔔 أبوشرحة', { body: d.b || '', tag: d.k || 'x', renotify: true, icon: 'icon-192.png', badge: 'icon-192.png', dir: d.l === 'hi' || d.l === 'bn' ? 'ltr' : 'rtl', lang: d.l || 'ar', data: { g: d.g || '', c: d.c || '', i: d.i || '' } }); }));
 });
 self.addEventListener('notificationclick', function (e) {
   var d = e.notification.data || {}; e.notification.close();
