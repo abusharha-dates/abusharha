@@ -5711,7 +5711,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 447, APP_DATE = '2026-12-26';
+var APP_BUILD = 448, APP_DATE = '2026-12-26';
 var MODE = (typeof location !== 'undefined' && /[?&]demo=1\b/.test(location.search || '')) ? 'demo' : (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var SKIN = document.documentElement.hasAttribute('data-skin');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
@@ -16667,7 +16667,8 @@ function sdLiteDone(id) { ask({ title: '✅ ' + t('sdSt_done'), html: '<textarea
 function sdLiteNote(id) { ask({ title: '💬', html: '<textarea id="sdLn" rows="3" style="width:100%"></textarea>', ok: t('sdSend'), collect: function () { var n0 = $('sdLn').value.trim(); return n0 ? { n: n0 } : t('sdReplyPh'); } }).then(function (r) { if (r && r.v) run('sanadOp', ['note', { id: id, note: r.v.n }], '✅', renderSanad); }); }
 function sdLitePhoto(f) { if (!f) return; var fr = new FileReader(); fr.onload = function (e) { var img = new Image(); img.onload = function () { var sc = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); SDL.media.push({ mime: 'image/jpeg', b64: c.toDataURL('image/jpeg', 0.85).split(',')[1] }); renderSanad(); }; img.src = e.target.result; }; fr.readAsDataURL(f); }
 function sdLiteUp() { var tx = $('sdUx').value.trim(); if (!tx) return toast('⚠️ ' + t('sdUpText'), true); var md = SDL.media.slice(); run('sanadUp', [{ kind: SDL.kind, title: $('sdUt').value.trim(), text: tx, media: md }], '📨 ' + t('sdUpSent'), function () { SDL.media = []; renderSanad(); }); }
-var SD_CHG = [['447', 'أرشيف الجرد: كل جرد يفتح لحاله وله زر اعتماد وملف وطباعة، وتقدر تحدد اللي تبي ترفعه، وملف ديجيتال برو صار يشمل الأدوات الاستهلاكية'],
+var SD_CHG = [['448', 'الحفظ والدخول أسرع: التطبيق يرد عليك أول، وسجل الأحداث ينكتب بعدها'],
+  ['447', 'أرشيف الجرد: كل جرد يفتح لحاله وله زر اعتماد وملف وطباعة، وتقدر تحدد اللي تبي ترفعه، وملف ديجيتال برو صار يشمل الأدوات الاستهلاكية'],
   ['446', 'الصندوق ينقص منه تسليم الأرباح لمعاذ، وسداد محفظة علي ما ينخصم مرتين. مسير قبل ديسمبر للأرشيف بس، والتأخير والغياب ينخصم من 1/1/2027. أرقام 13 أداة استهلاكية انضافت'],
   ['445', 'المبيعات والضريبة والصافي بنفس الرقم في كل الشاشات، والرواتب والمشتريات الاستهلاكية تنخصم فيها كلها، والتطبيق أسرع'],
   ['444', 'قيمة البضاعة والمحوّل والتالف من مصدر واحد في كل الشاشات، والمستودع منفصل عن الفروع، وأسماء الأدوات الاستهلاكية الجديدة، وجرد المستودع يتطبق على المخزون بمجرد اعتمادك'],
