@@ -4451,7 +4451,7 @@ bcvT: ['جرد يحتاج تدقيقك', 'گنتی آپ کی جانچ کی من�
   usrRO: ['اطلاع فقط (بدون تعديل)', 'صرف دیکھنا (تبدیلی نہیں)', 'केवल देखना (बदलाव नहीं)', 'শুধু দেখা (পরিবর্তন নয়)'],
   usrROshort: ['اطلاع فقط', 'صرف دیکھنا', 'केवल देखना', 'শুধু দেখা'],
   usrPerms: ['الصلاحيات', 'اجازتیں', 'अनुमतियाँ', 'অনুমতি'],
-  usrPermsHint: ['الصلاحيات مربوطة بالمهنة: اختر المهنة وتتعبأ صلاحياتها، وأي تعديل يُطبَّق على كل من يحمل نفس المهنة. لصلاحيات مختلفة أنشئ مهنة جديدة.', 'عہدے کے مطابق خود بھر جاتی ہیں، آپ تبدیل کر سکتے ہیں۔', 'पद के अनुसार अपने आप भरती हैं, आप बदल सकते हैं।', 'পদ অনুযায়ী নিজে পূরণ হয়, আপনি বদলাতে পারেন।'],
+  usrPermsHint: ['غيّر الصلاحية واحفظ، ويسألك: لكل اللي بنفس الوظيفة، أو لهذا الموظف بس.', 'عہدے کے مطابق خود بھر جاتی ہیں، آپ تبدیل کر سکتے ہیں۔', 'पद के अनुसार अपने आप भरती हैं, आप बदल सकते हैं।', 'পদ অনুযায়ী নিজে পূরণ হয়, আপনি বদলাতে পারেন।'],
   usrPassKeep: ['اتركها فارغة بدون تغيير', 'خالی چھوڑیں تو نہیں بدلے گا', 'खाली छोड़ें तो नहीं बदलेगा', 'খালি রাখলে বদলাবে না'],
   usrMain: ['المدير الأساسي', 'مرکزی مینیجر', 'मुख्य मैनेजर', 'প্রধান ম্যানেজার'],
   usrAllPerms: ['كل الصلاحيات', 'تمام اجازتیں', 'सभी अनुमतियाँ', 'সব অনুমতি'],
@@ -5669,7 +5669,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 442, APP_DATE = '2026-12-26';
+var APP_BUILD = 443, APP_DATE = '2026-12-26';
 var MODE = (typeof location !== 'undefined' && /[?&]demo=1\b/.test(location.search || '')) ? 'demo' : (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var SKIN = document.documentElement.hasAttribute('data-skin');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
@@ -7101,6 +7101,11 @@ var Demo = finWrap((function () {
     D.workers.forEach(function (w) { if (w.main === 'نعم' || w.permOwn) return; var Lp = rolePerms(w.role, D.settings).filter(function (x) { return PERMS.indexOf(x) > -1 && (w.role === MANAGER_ROLE || MGR_ONLY.indexOf(x) < 0); }); w.perms = Lp.length ? Lp.join(',') : 'none'; w.permOwn = 1; });
     D.settings.push({ key: 'permOwn386', value: '1' }); save();
   }
+  if (!D.settings.some(function (x) { return x.key === 'permExN443'; })) {
+    var eN = []; D.workers.forEach(function (w) { if (w.role !== 'بائع' || w.main === 'نعم') return; var P0 = String(w.perms || '').split(',').filter(function (z) { return z && z !== 'none'; }); if (P0.indexOf('expNear') < 0) { P0.push('expNear'); w.perms = P0.join(','); eN.push(w.name); } });
+    var eR = D.settings.find(function (x) { return x.key === 'rolePerms'; }); if (eR) { var eM = rolePermMap(D.settings), eB = rolePerms('بائع', D.settings); if (eB.indexOf('expNear') < 0) { eM['بائع'] = eB.concat(['expNear']); eR.value = JSON.stringify(eM); } }
+    if (eN.length) aud('النظام', 'تعديل صلاحيات وظيفة', 'بائع: «أصناف قربت تنتهي» لـ ' + eN.join('، ') + ' (بطلب منذر 29/12)'); D.settings.push({ key: 'permExN443', value: '1' }); save();
+  }
   /* 💰 تحديث 14: علي ومعاذ يشوفون التكلفة وأسعار الشراء والأرباح (مرة واحدة) */
   if (!D.settings.some(function (x) { return x.key === 'permMig14'; })) {
     D.workers.forEach(function (w) { if (['علي أبوشرحه', 'معاذ'].indexOf(w.name) < 0 || w.role !== MANAGER_ROLE) return; var p = String(w.perms || '').trim(); if (!p || p === 'none') return; var L = p.split(',').map(function (x) { return x.trim(); }).filter(Boolean); if (L.indexOf('cost') < 0) L.push('cost'); w.perms = L.join(','); });
@@ -8444,7 +8449,7 @@ var Demo = finWrap((function () {
       if (String(u.pass || '').trim()) pwNewOk(String(u.pass).trim(), null);
       if (typeof __otpGate_ === 'function') { /* 🔐 تحديث 15 */ var exO = D.workers.find(function (x) { return x.name.trim() === name; }), ch15 = [], df15 = function (a, b) { var A = String(a || '').split(',').filter(function (z) { return z && z !== 'none'; }), B2 = (b || []).filter(Boolean), pl = B2.filter(function (z) { return A.indexOf(z) < 0; }), mi = A.filter(function (z) { return B2.indexOf(z) < 0; }); var nm15 = function (L0) { var M0 = L0.map(function (z) { return typeof __permAr_ === 'function' ? __permAr_(z) : z; }); return M0.slice(0, 6).join('، ') + (M0.length > 6 ? ' و' + (M0.length - 6) + ' غيرها' : ''); }; return (pl.length ? ' ➕ ' + nm15(pl) : '') + (mi.length ? ' ➖ ' + nm15(mi) : ''); };
         if (u.isNew && role === MANAGER_ROLE) ch15.push('إضافة مدير: ' + name);
-        if (!u.isNew && exO && exO.main !== 'نعم') { if (exO.role !== role && (exO.role === MANAGER_ROLE || role === MANAGER_ROLE)) ch15.push('تغيير وظيفة ' + name + ': ' + exO.role + ' ← ' + role); var dU = df15(exO.perms, L); if (dU) ch15.push('صلاحيات ' + name + ':' + dU); }
+        if (!u.isNew && exO && exO.main !== 'نعم') { if (exO.role !== role && (exO.role === MANAGER_ROLE || role === MANAGER_ROLE)) ch15.push('تغيير وظيفة ' + name + ': ' + exO.role + ' ← ' + role); var dU = df15(exO.perms, L); if (dU) ch15.push('صلاحيات ' + name + (u.spread && role !== MANAGER_ROLE && exO.role === role ? ' وكل «' + role + '»' : '') + ':' + dU); }
         var dR = df15(oldRP, L); if (u.asTpl && dR && oldRP !== L.slice().sort().join(',')) ch15.push('قالب وظيفة ' + role + ':' + dR);
         if (ch15.length && pnOwn() && w.name !== pnOwn()) throw new Error('e_ownonly'); if (ch15.length) __otpGate_(ch15.filter(function (z, i, a) { return a.indexOf(z) === i; }).join(' · ') + ' (بطلب ' + w.name + ')'); }
       if (u.asTpl && oldRP !== L.slice().sort().join(',')) {
@@ -8474,6 +8479,12 @@ var Demo = finWrap((function () {
         if (np) { pwNewOk(np, ex); pwForO(w, ex, ch15 && ch15.length); }
         if (u.enableLogin && ex.nologin === 'نعم') { if (!np) throw new Error('e_passlen'); ex.nologin = ''; aud(w.name, 'تفعيل دخول موظف', name); }
         if (u.trial !== undefined && w.name === pnOwn() && role !== MANAGER_ROLE && (ex.trial === 'نعم') !== !!u.trial) { if (u.trial) ex.trial = 'نعم'; else delete ex.trial; aud(w.name, u.trial ? 'فتح نسخة تجريبية' : 'إلغاء النسخة التجريبية', name); }
+        /* 443: نفس الزيادة والنقص على بقية أصحاب الوظيفة، وباقي صلاحياتهم الخاصة ما تنلمس */
+        if (u.spread && role !== MANAGER_ROLE && ex.role === role) { var sA = String(ex.perms || '').split(',').filter(function (z) { return z && z !== 'none'; }), sP = L.filter(function (z) { return sA.indexOf(z) < 0; }), sM = sA.filter(function (z) { return L.indexOf(z) < 0; }), sN = [];
+          var sF = function (P0) { return P0.filter(function (z) { return z && z !== 'none' && sM.indexOf(z) < 0; }).concat(sP.filter(function (z) { return P0.indexOf(z) < 0; })); };
+          if (sP.length || sM.length) { D.workers.forEach(function (x) { if (x === ex || x.role !== role || x.main === 'نعم' || x.nologin === 'نعم') return; var o1 = String(x.perms || ''), n1 = sF(o1.split(',')), v1 = n1.length ? n1.join(',') : 'none'; if (v1 !== o1) { x.perms = v1; x.permOwn = 1; sN.push(x.name); } });
+            var sR = D.settings.find(function (x) { return x.key === 'rolePerms'; }); if (!sR) { sR = { key: 'rolePerms', value: '{}' }; D.settings.push(sR); } var sRM = rolePermMap(D.settings); sRM[role] = sF(rolePerms(role, D.settings)); sR.value = JSON.stringify(sRM);
+            aud(w.name, 'تعديل صلاحيات وظيفة', role + ' — مع ' + name + ': ' + (sN.join('، ') || 'ما احتاج') + (sP.length ? ' ➕ ' + sP.join(',') : '') + (sM.length ? ' ➖ ' + sM.join(',') : '')); } }
         ex.role = role; ex.perms = perms; ex.permOwn = 1; ex.readonly = ro; setPhone(ex); if (np) { pwSet(ex, np); lfPut(ex.name, null); lfPut(ex.name + '|x', null); if (w.name === pnOwn()) lkClr(ex); }
         aud(w.name, 'تعديل مستخدم', name + ': من (' + old + ') إلى (' + [role, perms, ro].join(' / ') + ')' + (np ? ' — تعيّنت له كلمة سر جديدة' : ''));
         if (np && ex === w) { save(); var rS = allFor(w); rS.token = tokOf(w); return rS; }
@@ -12902,7 +12913,7 @@ function usrPermBoxes(role, list) {
   $('usrROL').hidden = role !== 'مدير';
   var n = DB.workers.filter(function (x) { return x.role === role && !x.main && x.nologin !== 'نعم' && x.name !== USR_EDIT; }).length;
   var who0 = USR_EDIT || 'الموظف الجديد'; $('usrPermUni').classList.remove('info'); $('usrPermUni').style.background = '#e6f6ea'; $('usrPermUni').style.color = '#166534'; $('usrPermUni').style.display = 'block';
-  $('usrPermUni').innerHTML = '👤 الصلاحيات خاصة بـ <b>' + esc(who0) + '</b> بس — باقي ' + esc(v(role)) + (n ? ' (' + n + ')' : '') + ' ما يتأثرون<br><small>📋 قالب «' + esc(v(role)) + '» · <a href="#" onclick="usrPermBoxes($(\'usrRole\').value, rolePerms($(\'usrRole\').value, DB.settings));return false">↺ رجّعها مثل القالب</a> · <label style="display:inline"><input type="checkbox" id="usrAsTpl"> 💾 احفظها كقالب للوظيفة (للجدد)</label></small>';
+  $('usrPermUni').innerHTML = '👤 صلاحيات <b>' + esc(who0) + '</b> — باقي ' + esc(v(role)) + (n ? ' (' + n + ')' : '') + ' يسألك عنهم وقت الحفظ<br><small>📋 قالب «' + esc(v(role)) + '» · <a href="#" onclick="usrPermBoxes($(\'usrRole\').value, rolePerms($(\'usrRole\').value, DB.settings));return false">↺ رجّعها مثل القالب</a> · <label style="display:inline"><input type="checkbox" id="usrAsTpl"> 💾 احفظها كقالب للوظيفة (للجدد)</label></small>';
 }
 function usrOpen(w) {
   USR_EDIT = w ? w.name : null; $('usrForm').hidden = false;
@@ -12942,7 +12953,11 @@ function usrSave() {
   var others = DB.workers.filter(function (x) { return x.role === u.role && !x.main && x.nologin !== 'نعم' && x.name !== u.name; }).map(function (x) { return x.name; });
   var changed = rolePerms(u.role, DB.settings).slice().sort().join(',') !== u.perms.slice().sort().join(',');
   if (u.asTpl && changed && others.length && !u._ok) { ask({ title: t('usrPermUniQ', v(u.role)), msg: t('usrPermUniMsg', others.length, others.join('، ')), ok: t('save') }).then(function (ok) { if (ok) { u._ok = 1; run('saveUser', [u], t('usrSaved', u.name), function () { $('usrForm').hidden = true; USR_EDIT = null; }); } }); return; }
-  run('saveUser', [u], u.isNew ? t('usrAdded', u.name) : t('usrSaved', u.name), function () { $('usrForm').hidden = true; USR_EDIT = null; });
+  var w0 = u.isNew ? null : DB.workers.find(function (x) { return x.name === u.name; });
+  if (w0 && !w0.main && w0.role === u.role && u.role !== 'مدير' && Array.isArray(w0.perms) && others.length && !u.asTpl) { var pA = u.perms.filter(function (p) { return w0.perms.indexOf(p) < 0; }), pM = w0.perms.filter(function (p) { return u.perms.indexOf(p) < 0 && PERM_LBL[p]; }), pL = function (L, s) { return L.length ? s + ' ' + L.map(function (p) { return t(PERM_LBL[p]); }).join('، ') : ''; };
+    if (pA.length || pM.length) { ask({ title: t('usrSpT', v(u.role)), msg: [pL(pA, 'زيادة:'), pL(pM, 'شيل:')].filter(Boolean).join(' · '), pick: [['all', t('usrSpAll', v(u.role), others.length + 1)], ['one', t('usrSpOne', u.name)]], ok: t('save') }).then(function (r) { if (!r) return; u.spread = (r.v || r) === 'all'; usrSend(u); }); return; } }
+  usrSend(u); }
+function usrSend(u) { run('saveUser', [u], u.isNew ? t('usrAdded', u.name) : t('usrSaved', u.name), function () { $('usrForm').hidden = true; USR_EDIT = null; });
 }
 function usrActive(name, on) {
   ask({ title: t(on ? 'usrActQ' : 'usrStopQ', name), msg: on ? '' : t('usrStopMsg'), danger: !on, ok: t(on ? 'usrActivate' : 'usrStop') }).then(function (ok) { if (ok) run('setUserActive', [name, on], t(on ? 'usrActivated' : 'usrStopped', name)); });
@@ -16582,7 +16597,8 @@ function sdLiteDone(id) { ask({ title: '✅ ' + t('sdSt_done'), html: '<textarea
 function sdLiteNote(id) { ask({ title: '💬', html: '<textarea id="sdLn" rows="3" style="width:100%"></textarea>', ok: t('sdSend'), collect: function () { var n0 = $('sdLn').value.trim(); return n0 ? { n: n0 } : t('sdReplyPh'); } }).then(function (r) { if (r && r.v) run('sanadOp', ['note', { id: id, note: r.v.n }], '✅', renderSanad); }); }
 function sdLitePhoto(f) { if (!f) return; var fr = new FileReader(); fr.onload = function (e) { var img = new Image(); img.onload = function () { var sc = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); SDL.media.push({ mime: 'image/jpeg', b64: c.toDataURL('image/jpeg', 0.85).split(',')[1] }); renderSanad(); }; img.src = e.target.result; }; fr.readAsDataURL(f); }
 function sdLiteUp() { var tx = $('sdUx').value.trim(); if (!tx) return toast('⚠️ ' + t('sdUpText'), true); var md = SDL.media.slice(); run('sanadUp', [{ kind: SDL.kind, title: $('sdUt').value.trim(), text: tx, media: md }], '📨 ' + t('sdUpSent'), function () { SDL.media = []; renderSanad(); }); }
-var SD_CHG = [['442', 'تصحيح تلقائي مؤقت لتكلفة أصناف معينة في الصفا والخضار، وتصحيح أرباح ديسمبر من 1 إلى 28، وتحليل المبيعات بنفس التكلفة'],
+var SD_CHG = [['443', 'الصلاحية تنضاف لكل اللي بنفس الوظيفة بضغطة، و«قربت تنتهي» صارت لكل البائعين، وتحليل المبيعات فيه ديسمبر كامل'],
+  ['442', 'تصحيح تلقائي مؤقت لتكلفة أصناف معينة في الصفا والخضار، وتصحيح أرباح ديسمبر من 1 إلى 28، وتحليل المبيعات بنفس التكلفة'],
   ['441', 'سرعة: كل ضغطة تروح للسيرفر ترجع أسرع، ونفس الشاشات والحسابات'],
   ['440', 'الجرد اللي ينتظر تدقيق يطلع للعامل الثاني في الرئيسية ويفتحه على طول، والمالك يقدر يعتمد الجرد بدون تدقيق، وتحويل الفرع يخصم الكرتون ويزيد الكيلو في رصيد الفرع، والتعبئة لازم تحدد العبوة، وقراءة الفاتورة تقترح الصنف أول مرة وبعد التأكيد تعرفه، وفاتورة الفرع تقترح المندوب من الصورة، وعداد واضح وهو يقرأ، والحفظ أسرع'],
   ['439', 'تواريخ الصلاحية ترجع للعمال مع تقرير لها، وشاشة «قربت تنتهي» بصلاحية، ومجموع التالف، وموية الشرب في المصاريف مع متابعة استهلاكها هي والأدوات، والتطبيق يحدّث نفسه لو فيه نسخة أجدد'],
@@ -21027,7 +21043,7 @@ function oblCalc(data, from, to) {
 
 (function () {
   var A = {
-    usrPermUni: 'الصلاحيات موحدة لكل من وظيفته «{0}» — أي تعديل هنا يُطبّق عليهم كلهم.', usrPermUniN: 'يشمل {0} مستخدم آخر', usrPermUniQ: 'تعديل صلاحيات وظيفة «{0}»؟', usrPermUniMsg: 'سيتغيّر نفس الشي لـ {0} مستخدم آخر بنفس الوظيفة: {1}', usrPermRole: '{0} / {1} (حسب الوظيفة)', usrNoLogin: 'موظف بدون دخول',
+    usrPermUni: 'الصلاحيات موحدة لكل من وظيفته «{0}» — أي تعديل هنا يُطبّق عليهم كلهم.', usrPermUniN: 'يشمل {0} مستخدم آخر', usrSpT: 'التغيير لمين؟', usrSpAll: 'كل اللي وظيفته «{0}» ({1})', usrSpOne: '{0} بس', usrPermUniQ: 'تعديل صلاحيات وظيفة «{0}»؟', usrPermUniMsg: 'سيتغيّر نفس الشي لـ {0} مستخدم آخر بنفس الوظيفة: {1}', usrPermRole: '{0} / {1} (حسب الوظيفة)', usrNoLogin: 'موظف بدون دخول',
     obAddBtn: 'إضافة رصيد افتتاحي', obHint: 'رصيد سابق على المندوب/المورد قبل بداية العمل بالنظام. يُسجَّل كآجل بدون أصناف، ولا يدخل في المشتريات ولا في المخزون، وتسدّده بزر «سداد» مثل أي فاتورة آجل، ويظهر في تقرير المورد. ولو المندوب عنده لك فلوس اكتب المبلغ بالسالب (مثل −700) ويطلع «لنا عنده» وينخصم تلقائياً من فواتيره الآجل.', obSup: 'المندوب / المورد', obAmt: 'المبلغ المستحق له', obDate: 'تاريخ الرصيد', obEditT: '✏️ تعديل الرصيد الافتتاحي رقم {0}', obSaved: '✅ تم تسجيل رصيد افتتاحي لـ {0}: {1} ريال', obEdited: '✅ تم تعديل الرصيد الافتتاحي لـ {0}', obK: 'أرصدة افتتاحية', e_obpaid: 'تم سداد {0} ريال من هذا الرصيد — لا يمكن تقليله عن المسدد أو تغيير المورد',
     ivModeWh: 'فاتورة أصناف (المستودع)', ivModeBr: 'فاتورة مشتريات الفرع', bfHint: 'لفواتير المناديب اللي توصل للفروع مباشرة. سجّل أصناف الفاتورة بكمياتها وأسعارها مثل الورقة، وصوّر الفاتورة والبضاعة. ما تؤثر على المستودع.', bfLoc: 'الفرع', bfSup: 'المندوب', bfSupPick: '— اختر المندوب —', bfSupNew: 'مندوب جديد', bfAmt: 'مبلغ الفاتورة', bfDoc: 'صورة الفاتورة', bfSaveBtn: '💾 حفظ فاتورة الفرع', bfEditT: '✏️ تعديل فاتورة الفرع رقم {0}', bfSaved: '✅ تم حفظ فاتورة {0}: {1} ريال', bfEdited: '✅ تم تعديل فاتورة {0}', bfSavedPend: '⏳ تم إرسال فاتورة {0} ({1} ريال) للمدير — بانتظار التعميد', bfNoItems: '🏪 فاتورة فرع — مبلغ فقط بدون أصناف (اضغط 🖼️ لعرض صورة الفاتورة)', e_bfloc: 'اختر الفرع (فواتير الفروع ليست للمستودع)', e_ivmyloc: 'هذا المكان مو من أماكنك', e_bfdoc: 'أرفق صورة الفاتورة',
     permRecvWh: 'فاتورة مشتريات للمستودع', permRecvBr: 'فاتورة مشتريات للفرع',
