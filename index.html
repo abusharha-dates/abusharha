@@ -5694,7 +5694,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 444, APP_DATE = '2026-12-26';
+var APP_BUILD = 445, APP_DATE = '2026-12-26';
 var MODE = (typeof location !== 'undefined' && /[?&]demo=1\b/.test(location.search || '')) ? 'demo' : (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var SKIN = document.documentElement.hasAttribute('data-skin');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
@@ -13719,7 +13719,7 @@ function gdCalc() {
   var inCur = function (d) { d = String(d || '').slice(0, 10); return d.slice(0, 7) === ym && Number(d.slice(8, 10)) <= lastDay; };
   var inPrev = function (d) { d = String(d || '').slice(0, 10); return d.slice(0, 7) === pym && Number(d.slice(8, 10)) <= lastDay; };
   var BR = BRANCHES.filter(function (b) { return LM[b]; }), CL = (DB.dailyClose || []).filter(function (c) { return c.status !== 'مُعاد' && BR.indexOf(c.loc) > -1; });
-  var tot = function (c) { return Number(c.total) || 0; };
+  var tot = clSale;
   var R = { ym: ym, pym: pym, lastDay: lastDay, BR: BR, days: {}, br: {}, wd: [0, 0, 0, 0, 0, 0, 0], wdn: [0, 0, 0, 0, 0, 0, 0], pay: { cash: 0, mada: 0, visa: 0, master: 0 }, ppay: { cash: 0, mada: 0, visa: 0, master: 0 }, cur: 0, prev: 0 };
   BR.forEach(function (b) { R.br[b] = { cur: 0, prev: 0, dc: {}, dp: {}, eve: 0, peve: 0, att: 0, patt: 0, late: 0, plate: 0, prq: 0, pprq: 0, dmg: 0, pdmg: 0 }; });
   CL.forEach(function (c) { var a = tot(c), B = R.br[c.loc], hr = Number(String(c.created || '').slice(11, 13)) || 0, eve = hr >= 18 || hr < 4;
@@ -15524,7 +15524,7 @@ function qaTbl(H, rows) { return rows.length ? '<div class="tbl"><table><thead><
 function qaRL(R) { return R[0] === R[1] ? R[0] : R[0] + ' → ' + R[1]; }
 function qaItemOf(txt) { if (!txt) return null; var ex = (DB.items || []).find(function (o) { return qaN(o.name) === qaN(txt) || String(o.code) === String(txt); }); return ex || qaBest(DB.items || [], function (o) { return o.name; }, txt); }
 function qaSupOf(txt) { if (!txt) return null; var L = qaSups(), ex = L.find(function (o) { return qaN(o.name) === qaN(txt); }); return ex ? ex.name : (qaBest(L, function (o) { return o.name; }, txt) || {}).name || null; }
-function qaSalesOf(R, loc, who) { var M = {}, n = {}, U = {}; (DB.dailyClose || []).forEach(function (c) { if (c.status === 'مُعاد' || !qaIn(c.date, R) || (loc && c.loc !== loc) || (who && c.user !== who)) return; M[c.loc] = (M[c.loc] || 0) + (Number(c.total) || 0); n[c.loc + c.date] = 1; if (c.user) U[c.user] = (U[c.user] || 0) + (Number(c.total) || 0); }); return { by: M, byU: U, tot: Object.keys(M).reduce(function (a, k) { return a + M[k]; }, 0), days: Object.keys(n).length }; }
+function qaSalesOf(R, loc, who) { var M = {}, n = {}, U = {}; if (!who) dayNoCl(DB, R[0], R[1]).forEach(function (x) { if (loc && x.loc !== loc) return; M[x.loc] = (M[x.loc] || 0) + x.v; n[x.loc + x.d] = 1; }); (DB.dailyClose || []).forEach(function (c) { if (c.status === 'مُعاد' || !qaIn(c.date, R) || (loc && c.loc !== loc) || (who && c.user !== who)) return; M[c.loc] = (M[c.loc] || 0) + clSale(c); n[c.loc + c.date] = 1; if (c.user) U[c.user] = (U[c.user] || 0) + clSale(c); }); return { by: M, byU: U, tot: Object.keys(M).reduce(function (a, k) { return a + M[k]; }, 0), days: Object.keys(n).length }; }
 function qaProfOf(R, loc) { var M = {}, C = {}, dd = {}; (DB.dayCost || []).forEach(function (k) { if (!qaIn(k.date, R) || (loc && k.loc !== loc) || k.profit === '' || k.profit === undefined) return; M[k.loc] = (M[k.loc] || 0) + (Number(k.profit) || 0); C[k.loc] = (C[k.loc] || 0) + (Number(k.cost) || 0); dd[k.date] = 1; }); var p = 0, c = 0; Object.keys(M).forEach(function (k) { p += M[k]; c += C[k]; }); return { by: M, cost: C, prof: p, cst: c, days: Object.keys(dd).length }; }
 function qaPurOf(R, sup) { var M = {}; (DB.invoices || []).forEach(function (x) { if (!qaIn(x.date, R) || (sup && x.supplier !== sup)) return; var a = gdPurchOf(x); if (a) M[x.supplier] = (M[x.supplier] || 0) + a; }); return M; }
 function qaAnswer(I, q0) {
@@ -15651,7 +15651,14 @@ function clDupOf(D0, c) { var t = Number(c.total) || 0; if (!(t > 0) || c.dupOk)
 /* ضريبة فاتورة الشراء: 15 من 115 من إجماليها. ما تنحسب للي ما عنده رقم ضريبي، ولا لفواتير فرع ما عليه ضريبة، ولا للفاتورة القديمة اللي ما تحدد فيها الضريبة */
 function ivVat(D0, x) { if (!x || x.status || !x.tax || (x.tax !== 'inc' && x.tax !== 'ex')) return 0; if (Number(x.vatA) > 0) return x.loc && !locVatD(D0, x.loc) ? 0 : x.invType === 'مرتجع مشتريات' ? -Number(x.vatA) : Number(x.vatA); var s = (D0.supNv || {})[x.supplier]; if (s === undefined ? /^عميل نقدي/.test(String(x.supplier || '')) : s) return 0; if (x.loc && !locVatD(D0, x.loc)) return 0; var v = Math.round((Number(x.total) || 0) * 15 / 115 * 100) / 100; return x.invType === 'مرتجع مشتريات' ? -Math.abs(v) : v; }
 function acctShare1(D0, loc) { var eS = locEntD(D0, loc); if (eS) return Number(eS.vat) ? 100 : 0; var A = acctCfg(D0), E = {}; A.accts.forEach(function (a) { if (a.loc === loc) E[a.est] = 1; }); if (E[1] && !E[2]) return 100; if (E[2] && !E[1]) return 0; if (!E[1] && !E[2]) return 100; return A.share[loc] !== undefined ? Number(A.share[loc]) : 50; }
-function acctSalesDays(D0, from, to) { var M = {}; (D0.dailyClose || []).forEach(function (c) { var d = String(c.date).slice(0, 10); if (c.status === 'مُعاد' || d < from || d > to) return; var k = d + '|' + c.loc; M[k] = (M[k] || 0) + (Number(c.total) || 0); }); return M; }
+/* 445: مصدر واحد لمبيعات كل فرع ويوم: مبيعات النظام من الإقفال (وإلا الفعلي). يوم له تكلفة وربح وما له إقفال (قبل بداية الإقفالات) = التكلفة + الربح + الضريبة */
+function clSale(c) { return c.sys !== undefined && c.sys !== '' && !isNaN(Number(c.sys)) ? Number(c.sys) : Number(c.total) || 0; }
+function daySales(D0, from, to) { var M = {}, S = {}; (D0.dailyClose || []).forEach(function (c) { var d = String(c.date).slice(0, 10); if (d < from || d > to) return; var k = d + '|' + c.loc; S[k] = 1; if (c.status !== 'مُعاد') M[k] = (M[k] || 0) + clSale(c); });
+  dayNoCl(D0, from, to, S).forEach(function (x) { M[x.d + '|' + x.loc] = x.v; }); return M; }
+function dayNoCl(D0, from, to, S) { if (!S) { S = {}; (D0.dailyClose || []).forEach(function (c) { S[String(c.date).slice(0, 10) + '|' + c.loc] = 1; }); } var R = [];
+  (D0.dayCost || []).forEach(function (m) { var d = String(m.date).slice(0, 10); if (d < from || d > to || S[d + '|' + m.loc] || m.profit === '' || m.profit === undefined) return; var n = (Number(m.cost) || 0) + (Number(m.profit) || 0); if (n > 0) R.push({ d: d, loc: m.loc, v: Math.round(n * (locVatD(D0, m.loc) ? 1 + VAT_RATE : 1) * 100) / 100 }); }); return R; }
+function acctSalesDays(D0, from, to) { return daySales(D0, from, to); }
+function acctSalesDays0_(D0, from, to) { var M = {}; (D0.dailyClose || []).forEach(function (c) { var d = String(c.date).slice(0, 10); if (c.status === 'مُعاد' || d < from || d > to) return; var k = d + '|' + c.loc; M[k] = (M[k] || 0) + (Number(c.total) || 0); }); return M; }
 /* مبيعات آخر 12 شهر للمؤسسة الثانية (حد التسجيل في الضريبة 375,000) */
 function acctEst2Year(D0, td) {
   var from = sdAdd(td, -364), M = acctSalesDays(D0, from, td), s = 0, have = {}, H = D0.histM || {};
@@ -15674,8 +15681,8 @@ function acctAlerts(D0, td) {
 function acctMonthTxt(D0, td) {
   var ym = gdPrevYM(td.slice(0, 7), 1), f = ym + '-01', to = ym + '-' + ('0' + gdDays(ym)).slice(-2), S = acctSalesDays(D0, f, to), sl = 0, pr = 0, ex = 0, n = 0; Object.keys(S).forEach(function (k) { sl += S[k]; });
   (D0.dayCost || []).forEach(function (k) { if (String(k.date).slice(0, 7) === ym && k.profit !== '' && k.profit !== undefined) { pr += Number(k.profit) || 0; n++; } });
-  (D0.expenses || []).forEach(function (e) { if (String(e.date).slice(0, 7) === ym && e.kind === 'مصروف' && e.status !== 'مرفوض') ex += Number(e.amount) || 0; });
-  var ob = oblCalc(D0, f, to).total || 0, fm = function (v) { return Math.round(v).toLocaleString('en-US'); };
+  (D0.expenses || []).forEach(function (e) { if (String(e.forM || e.date).slice(0, 7) === ym && (e.kind === 'مصروف' || !e.kind) && e.status !== 'مرفوض') ex += Number(e.amount) || 0; }); ex += packSp(D0, ym);
+  var ob = (oblCalc(D0, f, to).total || 0) + paySp(D0, ym), fm = function (v) { return Math.round(v).toLocaleString('en-US'); };
   if (!sl) return ''; return '📄 ملخص ' + ym + ':\n   • المبيعات ' + fm(sl) + '\n   • ربح البضاعة ' + fm(pr) + (n ? '' : ' (ما فيه ملفات أرباح)') + '\n   • المصاريف ' + fm(ex) + ' + الالتزامات ' + fm(ob) + '\n   • الصافي ' + fm(pr - ex - ob) + '\n   التفاصيل والـPDF: المحاسب ← الأرباح والخسائر';
 }
 var AC = { tab: 'sum', ym: '', bank: null, bankK: '', bkF: '?', up: null };
@@ -15812,6 +15819,8 @@ function acFeesH() {
 }
 function acFeesSave() { var v0 = function (k) { return $('fee_' + k).value; }, ym = todayS().slice(0, 7), st = Number(todayS().slice(8)) > 20 ? gdMonAdd(ym, 1) : ym; run('acctOp', ['fees', { wp: v0('wp'), iq: v0('iq'), ins: v0('ins'), oth: v0('oth'), start: st }], '✅', renderAcct); }
 function acRng(ym) { return [ym + '-01', ym + '-' + ('0' + gdDays(ym)).slice(-2)]; }
+function packSp(D0, ym) { return (D0.purchases || []).reduce(function (a, x) { return a + (!x.status && String(x.forM || x.date).slice(0, 7) === ym ? Number(x.total) || 0 : 0); }, 0); }
+function paySp(D0, ym) { return (D0.hrPayroll || []).reduce(function (a, p) { return a + (p.month === ym ? (Number(p.net) || 0) + (Number(p.advDed) || 0) : 0); }, 0); }
 function acMonth(ym) {
   var R = acRng(ym), S = {}, C = {}, P = {}, days = {}, H = (DB.histM || {})[ym], o = { ym: ym, sales: 0, cost: 0, prof: 0, exp: 0, obl: 0, by: {}, src: 'sys', profDays: 0, salesDays: 0 };
   var M = acctSalesDays(DB, R[0], R[1]); Object.keys(M).forEach(function (k) { var l = k.split('|')[1]; S[l] = (S[l] || 0) + M[k]; days[k.split('|')[0]] = 1; });
@@ -15822,7 +15831,8 @@ function acMonth(ym) {
   Object.keys(o.by).forEach(function (l) { o.sales += o.by[l].sales; o.cost += o.by[l].cost; o.prof += o.by[l].prof; });
   (DB.expenses || []).forEach(function (e) { if (String(e.forM || e.date).slice(0, 7) === ym && (e.kind === 'مصروف' || !e.kind) && e.status !== 'مرفوض') o.exp += Number(e.amount) || 0; });
   if (o.src === 'hist' && H) { o.exp = Number(H.exp) || o.exp; o.net = Number(H.net) || 0; }
-  var OB = oblCalc(DB, R[0], R[1]); o.obl = OB.total || 0; o.oblBy = OB.byType || {};
+  if (o.src !== 'hist') { o.exp += packSp(DB, ym); }
+  var OB = oblCalc(DB, R[0], R[1]), sl0 = o.src === 'hist' ? 0 : paySp(DB, ym); o.obl = (OB.total || 0) + sl0; o.oblBy = OB.byType || {}; if (sl0) o.oblBy['رواتب'] = (o.oblBy['رواتب'] || 0) + sl0;
   var pw = acctCfg(DB).pw.filter(function (r) { return !r.off && r.d.slice(0, 7) === ym; }).reduce(function (a, r) { return a + r.amt; }, 0); o.pw = pw;
   o.dep = acDepOf(ym);
   if (o.src !== 'hist') o.net = o.prof - o.exp - o.obl - o.dep;
@@ -16277,9 +16287,10 @@ function sdUKey(a) { var s0 = String(a || '').replace(/[0-9٠-٩,.%]+/g, '#').sl
 /* 💰 مبيعات جاهزة لسند (من الإقفالات المعتمدة بتوقيت السعودية): اليوم، أمس، آخر 7 أيام لكل فرع + وقت آخر إقفال معتمد */
 function sdSales(D0, td) { try { var y = sdAdd(td, -1), hasT = (D0.dailyClose || []).some(function (c) { return String(c.date || '').slice(0, 10) === td && (!c.status || c.status === 'معتمد'); }), e7 = hasT ? td : y, w7 = sdAdd(e7, -6), p1 = sdAdd(e7, -13), m0 = sdAdd(td.slice(0, 8) + '01', -200).slice(0, 7), R = { asOf: '', today: {}, yesterday: {}, last7: {}, prev7: {}, months: {}, pending: 0, weeks: { last7: sdAdd(e7, -6) + ' → ' + e7, prev7: sdAdd(e7, -13) + ' → ' + sdAdd(e7, -7) } }, nm = function (c) { var l = (D0.locations || []).find(function (x) { return x.code === c; }); return l ? l.name : c; };
   (D0.dailyClose || []).forEach(function (c) { var d = String(c.date || '').slice(0, 10); if (d.slice(0, 7) < m0) return; if (c.status === 'معلق' || c.status === 'مُعاد') { if (d >= y) R.pending++; return; } if (c.status && c.status !== 'معتمد') return;
-    var ym = d.slice(0, 7), Lm = nm(c.loc), M = R.months[ym] = R.months[ym] || {}, me = M[Lm] = M[Lm] || { total: 0, days: 0 }; me.total += Number(c.total) || 0; me.days++; if (d < p1) return;
-    var L = nm(c.loc), t = Number(c.total) || 0, add = function (o) { var e = o[L] = o[L] || { total: 0, cash: 0, mada: 0, visa: 0, n: 0, inv: 0 }; e.total += t; e.cash += Number(c.cash) || 0; e.mada += Number(c.mada) || 0; e.visa += (Number(c.visa) || 0) + (Number(c.master) || 0); e.n++; e.inv += Number(c.count) || 0; };
+    var ym = d.slice(0, 7), Lm = nm(c.loc), M = R.months[ym] = R.months[ym] || {}, me = M[Lm] = M[Lm] || { total: 0, days: 0 }; me.total += clSale(c); me.days++; if (d < p1) return;
+    var L = nm(c.loc), t = clSale(c), add = function (o) { var e = o[L] = o[L] || { total: 0, cash: 0, mada: 0, visa: 0, n: 0, inv: 0 }; e.total += t; e.cash += Number(c.cash) || 0; e.mada += Number(c.mada) || 0; e.visa += (Number(c.visa) || 0) + (Number(c.master) || 0); e.n++; e.inv += Number(c.count) || 0; };
     if (d < w7) { add(R.prev7); return; } if (d > e7) { if (d === td) add(R.today); return; } add(R.last7); if (d === td) add(R.today); if (d === y) add(R.yesterday); var at = String(c.apprAt || c.edited || c.created || ''); if (at > R.asOf) R.asOf = at.slice(0, 16); });
+  dayNoCl(D0, m0 + '-01', sdAdd(td, -1)).forEach(function (x) { var M = R.months[x.d.slice(0, 7)] = R.months[x.d.slice(0, 7)] || {}, L = nm(x.loc), e = M[L] = M[L] || { total: 0, days: 0 }; e.total += x.v; e.days++; });
   return R; } catch (e) { return null; } }
 /* ❓ سؤال ولا شغل؟ (كم/وش/فين/متى… أو ينتهي بعلامة استفهام) */
 function sdIsQ(t) { t = String(t || '').trim(); return /[؟?]\s*$/.test(t) || /^(كم|وش|ايش|إيش|شو|فين|وين|متى|هل|كيف|ليش|عطني|أعطني|اعطني|زودني|وريني|ورني|أبغى أعرف|ابغى اعرف|عندنا|عندك)/.test(t); }
@@ -16634,7 +16645,8 @@ function sdLiteDone(id) { ask({ title: '✅ ' + t('sdSt_done'), html: '<textarea
 function sdLiteNote(id) { ask({ title: '💬', html: '<textarea id="sdLn" rows="3" style="width:100%"></textarea>', ok: t('sdSend'), collect: function () { var n0 = $('sdLn').value.trim(); return n0 ? { n: n0 } : t('sdReplyPh'); } }).then(function (r) { if (r && r.v) run('sanadOp', ['note', { id: id, note: r.v.n }], '✅', renderSanad); }); }
 function sdLitePhoto(f) { if (!f) return; var fr = new FileReader(); fr.onload = function (e) { var img = new Image(); img.onload = function () { var sc = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); SDL.media.push({ mime: 'image/jpeg', b64: c.toDataURL('image/jpeg', 0.85).split(',')[1] }); renderSanad(); }; img.src = e.target.result; }; fr.readAsDataURL(f); }
 function sdLiteUp() { var tx = $('sdUx').value.trim(); if (!tx) return toast('⚠️ ' + t('sdUpText'), true); var md = SDL.media.slice(); run('sanadUp', [{ kind: SDL.kind, title: $('sdUt').value.trim(), text: tx, media: md }], '📨 ' + t('sdUpSent'), function () { SDL.media = []; renderSanad(); }); }
-var SD_CHG = [['444', 'قيمة البضاعة والمحوّل والتالف من مصدر واحد في كل الشاشات، والمستودع منفصل عن الفروع، وأسماء الأدوات الاستهلاكية الجديدة، وجرد المستودع يتطبق على المخزون بمجرد اعتمادك'],
+var SD_CHG = [['445', 'المبيعات والضريبة والصافي بنفس الرقم في كل الشاشات، والرواتب والمشتريات الاستهلاكية تنخصم فيها كلها، والتطبيق أسرع'],
+  ['444', 'قيمة البضاعة والمحوّل والتالف من مصدر واحد في كل الشاشات، والمستودع منفصل عن الفروع، وأسماء الأدوات الاستهلاكية الجديدة، وجرد المستودع يتطبق على المخزون بمجرد اعتمادك'],
   ['443', 'الصلاحية تنضاف لكل اللي بنفس الوظيفة بضغطة، و«قربت تنتهي» صارت لكل البائعين، وتحليل المبيعات فيه ديسمبر كامل'],
   ['442', 'تصحيح تلقائي مؤقت لتكلفة أصناف معينة في الصفا والخضار، وتصحيح أرباح ديسمبر من 1 إلى 28، وتحليل المبيعات بنفس التكلفة'],
   ['441', 'سرعة: كل ضغطة تروح للسيرفر ترجع أسرع، ونفس الشاشات والحسابات'],
@@ -20299,6 +20311,8 @@ function mrCalc(data, ym, items) { var VRL = function (c) { return locVatD(data,
     /* العجز والزيادة = الإجمالي الفعلي في الإقفال − مبيعات النظام المُدخلة فيه */
     if (c.sys !== undefined && c.sys !== '' && !isNaN(Number(c.sys))) { var df = Math.round((c.total - Number(c.sys)) * 100) / 100; hasSysC = true; [a, a2, b].forEach(function (r) { if (df < 0) r.short += -df; else r.over += df; }); } else noSys++;
   });
+  var UPL = (data.uploads || []).length;
+  if (!UPL) dayNoCl(data, from, to).forEach(function (x) { var l = loc(x.loc); l.sales += x.v; l.days[x.d] = 1; l.mSales = (l.mSales || 0) + x.v; l.noCl = (l.noCl || 0) + 1; });
   /* التحويل المخزني: قيمة البضاعة الواردة والصادرة لكل موقع بسعر التكلفة */
   (data.moves || []).forEach(function (m) {
     if (m.type !== 'نقل' || !inM(m.date)) return; var v = (Number(m.qty) || 0) * cost(m.item);
@@ -20342,6 +20356,8 @@ function mrCalc(data, ym, items) { var VRL = function (c) { return locVatD(data,
     var x = IV[String(p.invId)]; if (!x || !credit(x)) return; var d = String(p.date).slice(0, 10), a = Number(p.amount) || 0;
     if (d < from) open -= a; else if (d <= to) paidM += a;
   });
+  /* المرتجع الآجل ينقص الدين باللي انخصم منه (نفس قائمة الآجل) */
+  var CU = null; (data.invoices || []).forEach(function (x) { if (x.invType !== 'مرتجع مشتريات' || x.status || x.payType !== 'آجل') return; CU = CU || crAlloc(data.invoices, data.invPays || []).u || {}; var a = Number(CU[x.id]) || 0, d = String(x.date).slice(0, 10); if (d < from) open -= a; else if (d <= to) paidM += a; });
   (data.purchases || []).forEach(function (x) { if (!x.status && inM(x.forM ? x.forM + '-01' : x.date)) pack += Number(x.total) || 0; });
   var exp = 0, sal = 0, salByLoc = {}, salAdm = {}, admPool = 0;
   (data.expenses || []).forEach(function (e) { if ((e.kind === 'مصروف' || !e.kind) && inM(e.forM ? e.forM + '-01' : e.date)) exp += Number(e.amount) || 0; });
@@ -20357,7 +20373,7 @@ function mrCalc(data, ym, items) { var VRL = function (c) { return locVatD(data,
   var T = { sales: 0, cash: 0, bank: 0, vat: 0, cost: 0, profit: 0, transIn: 0 };
   Object.keys(L).forEach(function (k) { Object.keys(T).forEach(function (f) { T[f] += L[k][f]; }); });
   /* الالتزامات: الشهر الحالي يُحسب كاملاً، والشهور القادمة لا تُحسب */
-  var cme = hrMonthEnd(todayS().slice(0, 7)), OB = oblCalc(data, from, to < cme ? to : cme), obligations = exp + sal + OB.total;
+  var cme = hrMonthEnd(todayS().slice(0, 7)), OB = oblCalc(data, from, to < cme ? to : cme), obligations = exp + pack + sal + OB.total;
   /* رواتب الإدارة + الالتزامات العامة (بدون فرع) تتوزع بالتساوي على الفروع «العاملة» في الفترة فقط
      (اللي لها مبيعات/إقفال). الفرع الموقف أو الباص وقت الدعم اللوجستي بدون مبيعات ما يتحمل منها شي */
   var ACT = brCodes(data).filter(function (k) { return L[k] && (L[k].sales > 0.005 || Object.keys(L[k].days || {}).length); }), genPool = OB.byLoc[''] || 0, shareGen = {};
@@ -21103,7 +21119,7 @@ function oblCalc(data, from, to) {
     oblBillMonth: 'الشهر', oblBillAdd: '➕ إضافة الفاتورة', oblBillSaved: '✅ تم حفظ الفاتورة', oblBillDelQ: 'حذف فاتورة {0} — {1}؟', oblPhoto: 'صورة الفاتورة (اختياري)',
     oblNoFix: 'لا توجد التزامات ثابتة بعد', oblNoBill: 'لا توجد فواتير لهذا الشهر', oblActive: 'ساري', oblEnded: 'منتهي', oblNotYet: 'لم يبدأ',
     e_oblname: 'اكتب اسم الالتزام', e_obltype: 'اختر النوع', e_oblmonth: 'تحقق من الشهر (شهر النهاية بعد البداية)', e_noobl: 'الالتزام غير موجود',
-    oblRptNote: 'منها التزامات {0} (إيجارات وكهرباء…)', mrOblSub2: 'مصاريف {0} + رواتب {1} + التزامات {2}', mr2Obl: 'الالتزامات والرواتب', mr2NetBr: 'صافي الفرع', mr2OblGen: 'التزامات ورواتب عامة غير مخصصة لفرع: {0}', pfObl: 'الالتزامات'
+    oblRptNote: 'منها التزامات {0} (إيجارات وكهرباء…)', mrOblSub2: 'مصاريف ومشتريات استهلاكية {0} + رواتب {1} + التزامات {2}', mr2Obl: 'الالتزامات والرواتب', mr2NetBr: 'صافي الفرع', mr2OblGen: 'التزامات ورواتب عامة غير مخصصة لفرع: {0}', pfObl: 'الالتزامات'
   };
   Object.keys(A).forEach(function (k) { I18N[k] = [A[k]]; });
 })();
@@ -21749,7 +21765,7 @@ function renderMrep() {
   function ib(title, v, sub, cls) { return '<div class="mr2ib ' + (cls || '') + '"><span>' + esc(title) + '</span><b>' + cur(v) + ' <small>' + esc(t('sar')) + '</small></b>' + (sub ? '<em>' + esc(sub) + '</em>' : '') + '</div>'; }
   h += '<div class="mr2sec"><h3>💼 ' + esc(t('mr2Fin')) + '</h3><div class="mr2fin"><div class="mr2eq">' +
     '<div class="mr2el mrf-tr"><span>' + esc(t('mr2TrCost')) + '<small>' + esc(t('mr2TrSub', TRV.n, Object.keys(TRV.br).length)) + '</small>' + (TRV.btn ? '<small>🔄 ' + esc(t('mr2TrBt', TRV.btn, num(Math.round(TRV.bt * 100) / 100))) + '</small>' : '') + '</span><b>' + cur(TRV.v) + '</b></div>' +
-    mrDmgEl(KEY) + '<div class="mr2el mrf-ob"><span>' + esc(t('mrObl')) + '<small>' + esc(t('mrOblSub2', n0(R.exp), n0(R.sal), n0(R.obl.total))) + '</small></span><b>' + cur(R.obligations) + '</b></div>' +
+    mrDmgEl(KEY) + '<div class="mr2el mrf-ob"><span>' + esc(t('mrObl')) + '<small>' + esc(t('mrOblSub2', n0(R.exp + R.pack), n0(R.sal), n0(R.obl.total))) + '</small></span><b>' + cur(R.obligations) + '</b></div>' +
     '<div class="mr2el mrf-net res' + (R.net < 0 ? ' neg' : '') + '"><span>' + esc(t('mrNet')) + '<small>' + esc(t('mr2NetEq')) + '</small></span><b>' + cur(R.net) + ' <small>' + esc(t('sar')) + '</small></b></div></div>' +
     '<div class="mr2ibs">' + ib(t('mrPur'), R.pur, t('mrPurSub', n0(R.purInv), n0(R.purRet)), 'mrf-pur') + ib(t('mrDebtOpen'), R.debt.open, '', 'mrf-do') + ib(t('mrDebtNow'), R.debt.close, t('mrDebtSub', n0(R.debt.newD), n0(R.debt.paid)), 'mrf-dn') + '</div></div></div>';
   h += mrTransferCard(KEY, R);
