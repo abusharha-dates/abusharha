@@ -3040,6 +3040,19 @@ function pkRenDo(D, from, to) {
   var pmR = S('packMeta'); if (pmR) { try { var PMR = JSON.parse(pmR.value || '{}'); if (PMR[from]) { PMR[to] = PMR[from]; delete PMR[from]; pmR.value = JSON.stringify(PMR); } } catch (e) { } }
   var exP = S('extraPacks'); if (exP) { var EPL = String(exP.value || '').split('|').filter(Boolean).map(function (p) { return p === from ? to : p; }); exP.value = EPL.filter(function (p, i) { return EPL.indexOf(p) === i; }).join('|'); }
 }
+/* 446: تأخيرات ديسمبر اللي سببها النظام (طلب منذر 29/12): الدقايق الأصلية محفوظة في ltH */
+function lateFix446(D, tm) { var why = 'خلل في النظام: فترات الدوام كانت ورا بعض وهو ما طلع', n = {}, M = { 'عابد|2026-12-02 16:02': 1, 'عابد|2026-12-02 16:03': 1, 'عابد|2026-12-03 16:01': 1, 'عابد|2026-12-16 13:10': 1, 'عابد|2026-12-16 15:55': 1, 'صديق|2026-12-04 21:07': 1 };
+  var A = (D.attendance || []).filter(function (a) { return String(a.date).slice(0, 7) === '2026-12'; });
+  A.forEach(function (a) { var inn = a.type === 'حضور', kO = inn ? 'ltO' : 'emO', v = Number(inn ? a.lt : a.ee) || 0; if (!(v > 0) || (a[kO] !== undefined && a[kO] !== null)) return;
+    var ok = M[a.name + '|' + String(a.time).slice(0, 16)] || (inn && a.name === 'عابد' && A.some(function (b) { return b.name === a.name && b.date === a.date && b.auto && b.type === 'انصراف' && b.pe === a.ps && String(b.time) <= String(a.time); })); if (!ok) return;
+    (a.ltH = a.ltH || []).push({ at: tm, by: 'النظام', why: why, mode: 'off', from: v, to: 0 }); a[kO] = 0; a.ltOv = { by: 'النظام', at: tm, why: why }; n[a.name] = (n[a.name] || 0) + v; });
+  return Object.keys(n).map(function (k) { return k + ' ' + n[k] + ' د'; }); }
+/* 446: أرقام الديجيتال (ملف 27 تكملة 2). خانة الرقم بس؛ رقم مستخدم أو خانة مليانة ما تنلمس */
+function pkCode446(D) { var out = [], skip = [], pm = D.settings.find(function (x) { return x.key === 'packMeta'; }), M = {}; try { M = JSON.parse((pm && pm.value) || '{}') || {}; } catch (e) { return { out: out, skip: ['e'] }; }
+  var used = {}; Object.keys(M).forEach(function (k) { if (M[k] && M[k].code) used[String(M[k].code)] = k; }); (D.items || []).forEach(function (i) { used[String(i.code)] = i.name; if (i.barcode) used[String(i.barcode)] = i.name; });
+  [['صحن ذهبي مدور', 90288], ['صحن ذهبي بيضاوي', 90625], ['صحن ذهبي مستطيل', 90626], ['جك عسل سمن صغير', 90627], ['جك عسل سمن كبير', 90628], ['علبة سمن صغيرة', 90629], ['علبة مكسرات مدورة شفاف', 90630], ['علبة بلاستيك مدورة شفاف 611', 90631], ['علبة بلاستيك مدورة شفاف 612', 90632], ['كرتون تمر 1 كيلو', 90633], ['علبة مر مدورة شفاف Z1', 90634], ['علبة مر مدورة شفاف Z2', 90635], ['سولفان', 90636]].forEach(function (r) {
+    var c = String(r[1]); if (M[r[0]] && String(M[r[0]].code || '') === c) return; if (!M[r[0]] || M[r[0]].code || used[c]) { skip.push(r[0] + ' ' + c + (used[c] ? ' (مستخدم: ' + used[c] + ')' : '')); return; } M[r[0]].code = c; used[c] = r[0]; out.push(r[0] + ' = ' + c); });
+  if (out.length) pm.value = JSON.stringify(M); return { out: out, skip: skip }; }
 function pkNm444(D) { var out = []; [['علبة مسكرات مدورة شفاف', 'علبة مكسرات مدورة شفاف'], ['كرتون 1 ك', 'كرتون تمر 1 كيلو', 50], ['علبه 611', 'علبة بلاستيك مدورة شفاف 611', 64], ['علبه 612', 'علبة بلاستيك مدورة شفاف 612', 60], ['علبه مر Z1', 'علبة مر مدورة شفاف Z1'], ['علبه مر Z2', 'علبة مر مدورة شفاف Z2']].forEach(function (r) {
     var S = function (k) { return D.settings.find(function (x) { return x.key === k; }); }, ex = S('extraPacks'), L = ex ? String(ex.value || '').split('|') : []; if (L.indexOf(r[0]) < 0 || L.indexOf(r[1]) > -1) return;
     pkRenDo(D, r[0], r[1]); out.push('«' + r[0] + '» ← «' + r[1] + '»');
@@ -4151,7 +4164,7 @@ function attLateMonth(SC, recs, name, ym, untilT) {
     .sort(function (a, b) { return String(a.time) < String(b.time) ? -1 : 1; })
     .forEach(function (a) { var k = 'E|' + String(a.date).slice(0, 10) + '|' + a.pe; if (seen[k]) return; seen[k] = 1; var em = a.emO !== undefined && a.emO !== null ? Number(a.emO) || 0 : a.ee !== undefined ? Number(a.ee) || 0 : Number(a.em) || 0; if (em > 0) L.push({ date: String(a.date).slice(0, 10), ps: a.pe, lt: em, big: em > G, early: true }); });
   L.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
-  var tot = 0, bigN = 0; L.forEach(function (x) { tot += x.lt; if (x.big) bigN++; });
+  if (String(ym) < ATT0) L = []; var tot = 0, bigN = 0; L.forEach(function (x) { tot += x.lt; if (x.big) bigN++; });
   var bigDed = C.on ? Math.max(0, bigN - C.warn) * C.big : 0, over = Math.max(0, tot - C.bank), blocks = C.on && over > 0 ? Math.ceil(over / C.block) : 0, sumDed = blocks * C.amt;
   return { L: L, tot: tot, bigN: bigN, bigDed: bigDed, over: over, blocks: blocks, sumDed: sumDed, ded: bigDed + sumDed, cfg: C, grace: G };
 }
@@ -5694,7 +5707,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 445, APP_DATE = '2026-12-26';
+var APP_BUILD = 446, APP_DATE = '2026-12-26';
 var MODE = (typeof location !== 'undefined' && /[?&]demo=1\b/.test(location.search || '')) ? 'demo' : (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var SKIN = document.documentElement.hasAttribute('data-skin');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
@@ -6793,7 +6806,7 @@ var Demo = finWrap((function () {
       var info = { plan: PLX ? PLX.map(function (p) { return { f: p.f, t: p.t, loc: p.loc ? lname(p.loc) : '' }; }) : null };
       if (PLX && type === 'حضور') {
         var pp = PLX.find(function (p) { return nA < p.e && nA >= p.s - 240; });
-        if (pp) { var lt = nA - pp.s; rec.lm = lt > SC.grace ? lt : 0; rec.lt = lt > 0 ? lt : 0; rec.ps = pp.f; info.ps = pp.f; info.pt = pp.t; info.lm = rec.lm; info.before = lt < 0 ? -lt : 0; info.ploc = pp.loc ? lname(pp.loc) : '';
+        if (pp) { var lt = nA - pp.s; if (last && last.auto && last.type === 'انصراف' && attAbs(last.time) === pp.s) { lt = 0; rec.cont = 1; } /* 446: فترتين ورا بعض والنظام قفل الأولى: ما طلع أصلاً */ rec.lm = lt > SC.grace ? lt : 0; rec.lt = lt > 0 ? lt : 0; rec.ps = pp.f; info.ps = pp.f; info.pt = pp.t; info.lm = rec.lm; info.before = lt < 0 ? -lt : 0; info.ploc = pp.loc ? lname(pp.loc) : '';
           if (rec.lm && !qd && !(SC.late && SC.late.on)) (__NPN = { k: 'atLate', w: w.name, mn: rec.lm, sh: pp.f, tm: tm.slice(11, 16), l: pp.loc ? lname(pp.loc) : '' }, ntf)(mgrsN(), '⏰ تأخير: ' + w.name + ' حضر متأخر ' + attDur(rec.lm) + '\n🕘 الدوام: ' + attH12(pp.f) + ' — حضر: ' + attH12(tm.slice(11)) + (pp.loc ? '\n📍 ' + lname(pp.loc) : ''), w.name);
           if (rec.lm && qd) __NPN = { k: 'atLate', w: w.name, mn: rec.lm, sh: pp.f, tm: tm.slice(11, 16), l: pp.loc ? lname(pp.loc) : '' }; if (rec.lm && qd) ntf(mgrsN(), '⏰ تأخير (وصل لاحقاً بسبب النت): ' + w.name + ' حضر ' + attH12(tm.slice(11)) + ' — الدوام ' + attH12(pp.f) + ' (متأخر ' + attDur(rec.lm) + ')', w.name); }
         else info.noShift = true;
@@ -7136,6 +7149,8 @@ var Demo = finWrap((function () {
       var r4 = bcPkDo(D, c, c.apprBy || 'النظام', now()); aud('النظام', 'تطبيق جرد الأدوات الاستهلاكية', 'المستودع الرئيسي — ' + r4.length + ' صنف · نقص ' + r4.filter(function (r) { return r.diff < 0; }).length + ' · زيادة ' + r4.filter(function (r) { return r.diff > 0; }).length + ' (اعتمده منذر 29/12)'); });
     D.settings.push({ key: 'bcPk444', value: '1' }); save();
   }
+  if (!D.settings.some(function (x) { return x.key === 'pkCode446'; })) { var pc6 = pkCode446(D); if (pc6.out.length || pc6.skip.length) aud('النظام', 'أرقام الأدوات الاستهلاكية', pc6.out.join('، ') + (pc6.skip.length ? ' — ما انكتب: ' + pc6.skip.join('، ') : '') + ' (ملف 27 تكملة 2)'); D.settings.push({ key: 'pkCode446', value: '1' }); save(); }
+  if (!D.settings.some(function (x) { return x.key === 'lateFix446'; })) { var lf4 = lateFix446(D, now()); if (lf4.length) aud('النظام', 'إلغاء تأخير سببه النظام', lf4.join('، ') + ' (ديسمبر، طلب منذر)'); D.settings.push({ key: 'lateFix446', value: '1' }); save(); }
   if (!D.settings.some(function (x) { return x.key === 'pkNm444'; })) { var nm4 = pkNm444(D); if (nm4.length) aud('النظام', 'تعديل أسماء أدوات استهلاكية', nm4.join('، ') + ' (ملف 27، اعتمدها منذر)'); D.settings.push({ key: 'pkNm444', value: '1' }); save(); }
   /* 💰 تحديث 14: علي ومعاذ يشوفون التكلفة وأسعار الشراء والأرباح (مرة واحدة) */
   if (!D.settings.some(function (x) { return x.key === 'permMig14'; })) {
@@ -10584,9 +10599,10 @@ var Demo = finWrap((function () {
           /* 419: راتب بالسالب ما ينحول، يتعدل خصمه أول */
           var ng = rows.filter(function (p) { return p.net < 0; }); if (ng.length) throw new Error('e_hrneg|' + ng.map(function (p) { return p.name; }).join('، '));
           var cfm = selfGate(w, 'اعتماد رواتب ' + ym + ' — ' + rows.length + ' موظف'); var remB = {}; rows.forEach(function (p) { var rm = 0; hrAdvState(D, p.name).forEach(function (s0) { rm += s0.rem; }); remB[p.name] = hrR2(rm); });
-          var tot = 0; rows.forEach(function (p) { delete p.posted; p.by = w.name; p.date = tm; if (cfm) p.cfm = cfm; D.hrPayroll.push(p); tot += p.net; });
-          aud(w.name, 'اعتماد كشف رواتب', ym + ': ' + rows.length + ' موظف — صافي ' + Math.round(tot * 100) / 100 + ' ريال' + (cfm ? ' — أكّده ' + w.name + ' بـ' + cfm : ''));
+          var tot = 0; var oldP = ym < PAY0; rows.forEach(function (p) { delete p.posted; if (oldP) p.old = 1; p.by = w.name; p.date = tm; if (cfm) p.cfm = cfm; D.hrPayroll.push(p); tot += p.net; });
+          aud(w.name, oldP ? 'اعتماد كشف رواتب (فترة سابقة، ما يأثر على الحسابات)' : 'اعتماد كشف رواتب', ym + ': ' + rows.length + ' موظف — صافي ' + Math.round(tot * 100) / 100 + ' ريال' + (cfm ? ' — أكّده ' + w.name + ' بـ' + cfm : ''));
           /* 419: إجراء عند صاحب المحل: أدخله في مدد، ثم اعتماد البنك. ما يروح من الرئيسية إلا لما يخلص */
+          if (oldP) break;
           D.hrRun = D.hrRun || []; var rn = D.hrRun.find(function (k) { return k.month === ym && !k.off && k.st === 'new'; }); if (!rn) { rn = { id: 'PR' + Date.now(), month: ym, by: w.name, at: tm, st: 'new', names: [], chk: {}, log: [] }; D.hrRun.push(rn); } else { rn.by = w.name; rn.at = tm; }
           rows.forEach(function (p) { if (rn.names.indexOf(p.name) < 0) rn.names.push(p.name); }); rn.log.push(tm + ' — ' + w.name + ': اعتمد ' + rows.length + ' موظف');
           var owR = pnOwn(); if (owR) { (__NPN = { k: 'payRun', w: w.name, l: ym }, ntf)([owR], '💰 ' + w.name + ' اعتمد مسير رواتب ' + ym + '\n\n' + rows.map(function (p) { return '• ' + p.name + ': ' + p.net + ' ريال'; }).join('\n') + '\n\nالإجمالي: ' + Math.round(tot * 100) / 100 + ' ريال (' + rows.length + ' موظف)\n\n👈 المطلوب: أدخله في مدد، وبعدها أكّد من البرنامج.', '', 'payrun:' + rn.id); if (__OUT.length) __OUT[__OUT.length - 1].ref = rn.id + rn.names.length; }
@@ -13667,7 +13683,8 @@ function safeCalc(f, to, loc, cutTs) {
     if (x.invType === 'مرتجع مشتريات') return add(acc, 'ret', x.date, lbl, a, ts);
     add(acc, x.invType === BR_TYPE ? 'br' : 'inv', x.date, lbl + (x.invType === BR_TYPE ? ' — ' + ln(x.loc) : ''), a, ts);
   });
-  (DB.invPays || []).forEach(function (p) { var ts = sfTs(p.date, p.created); if (!inR(p.date, ts)) return; var acc = p.method === 'نقدي' ? 'c' : bank(p.method) ? 'b' : ''; if (!acc) return; var x = (DB.invoices || []).find(function (v) { return String(v.id) === String(p.invId); }); if (!x || x.status || !okL(x.loc)) return; add(acc, 'pay', p.date, nmO(x.supplier) + ' — #' + x.id + (p.note ? ' — ' + p.note : ''), Number(p.amount) || 0, ts); });
+  if (!loc) (DB.pfTransfers || []).forEach(function (m) { if (!m.month) return; var ts = sfTs(m.date, m.at); if (!inR(m.date, ts)) return; var tx = (m.to || 'معاذ') + ' — أرباح ' + m.month + (m.note ? ' — ' + m.note : ''); add('c', 'pf', m.date, tx, Number(m.cash) || 0, ts); add('b', 'pf', m.date, tx, Number(m.bank) || 0, ts); });
+  (DB.invPays || []).forEach(function (p) { if (p.src === 'wal') return; /* انخصم من البنك وقت ما انعطى للمحفظة */ var ts = sfTs(p.date, p.created); if (!inR(p.date, ts)) return; var acc = p.method === 'نقدي' ? 'c' : bank(p.method) ? 'b' : ''; if (!acc) return; var x = (DB.invoices || []).find(function (v) { return String(v.id) === String(p.invId); }); if (!x || x.status || !okL(x.loc)) return; add(acc, 'pay', p.date, nmO(x.supplier) + ' — #' + x.id + (p.note ? ' — ' + p.note : ''), Number(p.amount) || 0, ts); });
   if (!loc) (DB.wal || []).forEach(function (m) { if (m.off) return; var ts = String(m.at || m.d + ' 23:59').slice(0, 16), nmW = (acctCfg(DB).cust || ''); if (m.k === 'give') { if (!inR(m.d, ts)) return; add('c', 'wal', m.d, nmW + (m.note ? ' — ' + m.note : ''), Number(m.c) || 0, ts); add('b', 'wal', m.d, nmW + (m.note ? ' — ' + m.note : ''), Number(m.b) || 0, ts); }
     else if (m.k === 'ret' && m.st === 'ok') { var tc = String(m.confAt || m.at || m.d).slice(0, 16), dc = tc.slice(0, 10); if (!inR(dc, tc)) return; add('c', 'wret', dc, nmW, Number(m.c) || 0, tc); add('b', 'wret', dc, nmW, Number(m.b) || 0, tc); } });
   (DB.purchases || []).forEach(function (x) { var ts = sfTs(x.date, x.created); if (x.status || !inR(x.date, ts) || (loc && (x.loc || MAINLOC) !== loc)) return; add('c', 'pur', x.date, v(x.pack) + ' × ' + num(x.qty) + ' — ' + nmT(x.user), Number(x.total) || 0, ts); });
@@ -13699,7 +13716,7 @@ function safeCalc(f, to, loc, cutTs) {
   return { E: E, S: S };
 }
 var SFIN = { cash: 1, bsale: 1, ret: 1, cret: 1, wret: 1 };
-var SFK = { wal: ['💼', 'sfWal'], wret: ['↩️', 'sfWret'], dep: ['💼', 'sfDep'], cret: ['↩️', 'sfCret'], cash: ['💵', 'sfCash'], bsale: ['💳', 'sfBankIn'], inv: ['🧾', 'sfInv'], pay: ['💳', 'sfPay'], br: ['🏪', 'sfBr'], ret: ['↩️', 'sfRet'], pur: ['🛒', 'sfPur'], exp: ['💸', 'sfExp'] };
+var SFK = { pf: ['🤝', 'sfPfT'], wal: ['💼', 'sfWal'], wret: ['↩️', 'sfWret'], dep: ['💼', 'sfDep'], cret: ['↩️', 'sfCret'], cash: ['💵', 'sfCash'], bsale: ['💳', 'sfBankIn'], inv: ['🧾', 'sfInv'], pay: ['💳', 'sfPay'], br: ['🏪', 'sfBr'], ret: ['↩️', 'sfRet'], pur: ['🛒', 'sfPur'], exp: ['💸', 'sfExp'] };
 var SFB = { inv: 'sfInvB', pay: 'sfPayB', br: 'sfBrB', ret: 'sfRetB', exp: 'sfExpB', dep: 'sfDepB' };
 function sfRes(act, exp0) { if (act === '' || act === null || act === undefined || isNaN(Number(act))) return ''; var d = Math.round((Number(act) - exp0) * 100) / 100; return Math.abs(d) < 0.01 ? '<div class="sfres ok">✅ ' + esc(t('sfMatch')) + '</div>' : d < 0 ? '<div class="sfres bad">🔻 ' + esc(t('sfShort', num(-d))) + '</div>' : '<div class="sfres warn">🔺 ' + esc(t('sfOver', num(d))) + '</div>'; }
 /* ================= 🧭 المرشد — تحليل + توصيات من بيانات البرنامج (قراءة فقط) ================= */
@@ -15820,7 +15837,7 @@ function acFeesH() {
 function acFeesSave() { var v0 = function (k) { return $('fee_' + k).value; }, ym = todayS().slice(0, 7), st = Number(todayS().slice(8)) > 20 ? gdMonAdd(ym, 1) : ym; run('acctOp', ['fees', { wp: v0('wp'), iq: v0('iq'), ins: v0('ins'), oth: v0('oth'), start: st }], '✅', renderAcct); }
 function acRng(ym) { return [ym + '-01', ym + '-' + ('0' + gdDays(ym)).slice(-2)]; }
 function packSp(D0, ym) { return (D0.purchases || []).reduce(function (a, x) { return a + (!x.status && String(x.forM || x.date).slice(0, 7) === ym ? Number(x.total) || 0 : 0); }, 0); }
-function paySp(D0, ym) { return (D0.hrPayroll || []).reduce(function (a, p) { return a + (p.month === ym ? (Number(p.net) || 0) + (Number(p.advDed) || 0) : 0); }, 0); }
+function paySp(D0, ym) { return (D0.hrPayroll || []).reduce(function (a, p) { return a + (p.month === ym && !p.old ? (Number(p.net) || 0) + (Number(p.advDed) || 0) : 0); }, 0); }
 function acMonth(ym) {
   var R = acRng(ym), S = {}, C = {}, P = {}, days = {}, H = (DB.histM || {})[ym], o = { ym: ym, sales: 0, cost: 0, prof: 0, exp: 0, obl: 0, by: {}, src: 'sys', profDays: 0, salesDays: 0 };
   var M = acctSalesDays(DB, R[0], R[1]); Object.keys(M).forEach(function (k) { var l = k.split('|')[1]; S[l] = (S[l] || 0) + M[k]; days[k.split('|')[0]] = 1; });
@@ -16645,7 +16662,8 @@ function sdLiteDone(id) { ask({ title: '✅ ' + t('sdSt_done'), html: '<textarea
 function sdLiteNote(id) { ask({ title: '💬', html: '<textarea id="sdLn" rows="3" style="width:100%"></textarea>', ok: t('sdSend'), collect: function () { var n0 = $('sdLn').value.trim(); return n0 ? { n: n0 } : t('sdReplyPh'); } }).then(function (r) { if (r && r.v) run('sanadOp', ['note', { id: id, note: r.v.n }], '✅', renderSanad); }); }
 function sdLitePhoto(f) { if (!f) return; var fr = new FileReader(); fr.onload = function (e) { var img = new Image(); img.onload = function () { var sc = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); SDL.media.push({ mime: 'image/jpeg', b64: c.toDataURL('image/jpeg', 0.85).split(',')[1] }); renderSanad(); }; img.src = e.target.result; }; fr.readAsDataURL(f); }
 function sdLiteUp() { var tx = $('sdUx').value.trim(); if (!tx) return toast('⚠️ ' + t('sdUpText'), true); var md = SDL.media.slice(); run('sanadUp', [{ kind: SDL.kind, title: $('sdUt').value.trim(), text: tx, media: md }], '📨 ' + t('sdUpSent'), function () { SDL.media = []; renderSanad(); }); }
-var SD_CHG = [['445', 'المبيعات والضريبة والصافي بنفس الرقم في كل الشاشات، والرواتب والمشتريات الاستهلاكية تنخصم فيها كلها، والتطبيق أسرع'],
+var SD_CHG = [['446', 'الصندوق ينقص منه تسليم الأرباح لمعاذ، وسداد محفظة علي ما ينخصم مرتين. مسير قبل ديسمبر للأرشيف بس، والتأخير والغياب ينخصم من 1/1/2027. أرقام 13 أداة استهلاكية انضافت'],
+  ['445', 'المبيعات والضريبة والصافي بنفس الرقم في كل الشاشات، والرواتب والمشتريات الاستهلاكية تنخصم فيها كلها، والتطبيق أسرع'],
   ['444', 'قيمة البضاعة والمحوّل والتالف من مصدر واحد في كل الشاشات، والمستودع منفصل عن الفروع، وأسماء الأدوات الاستهلاكية الجديدة، وجرد المستودع يتطبق على المخزون بمجرد اعتمادك'],
   ['443', 'الصلاحية تنضاف لكل اللي بنفس الوظيفة بضغطة، و«قربت تنتهي» صارت لكل البائعين، وتحليل المبيعات فيه ديسمبر كامل'],
   ['442', 'تصحيح تلقائي مؤقت لتكلفة أصناف معينة في الصفا والخضار، وتصحيح أرباح ديسمبر من 1 إلى 28، وتحليل المبيعات بنفس التكلفة'],
@@ -19108,7 +19126,7 @@ function hrDays(f, to) { return Math.round((sdParse(to) - sdParse(f)) / 86400000
 /* حالة سلف موظف: كل سلفة مع المسدّد والمتبقي (التوزيع من الأقدم للأحدث) */
 function hrAdvState(data, name) {
   var paid = 0;
-  (data.hrPayroll || []).forEach(function (p) { if (p.name === name) paid += Number(p.advDed) || 0; });
+  (data.hrPayroll || []).forEach(function (p) { if (p.name === name && !p.old) paid += Number(p.advDed) || 0; });
   return (data.hrAdv || []).filter(function (a) { return a.name === name; })
     .sort(function (a, b) { return String(a.date) < String(b.date) ? -1 : String(a.date) > String(b.date) ? 1 : (String(a.id) < String(b.id) ? -1 : 1); })
     .map(function (a) { var amt = Number(a.amount) || 0, take = Math.min(amt, paid); paid = hrR2(paid - take); return { adv: a, paid: hrR2(take), rem: hrR2(amt - take) }; });
@@ -19123,6 +19141,8 @@ function hrCloseShorts(data, ym, name) {
   return out;
 }
 /* كشف رواتب شهر: الإجمالي − خصم الغياب والإجازة بدون راتب − قسط السلفة − الخصومات */
+var ATT0 = '2027-01'; /* الحضور ينخصم من هذا الشهر. اللي قبله تجربة: لا تأخير ولا غياب (طلب منذر 29/12) */
+var PAY0 = '2026-12'; /* أول مسير فعلي. اللي قبله «فترة سابقة»: محفوظ وما يدخل بأي حساب (طلب منذر 29/12) */
 function hrCalc(data, ym, today) {
   var from = ym + '-01', to = hrMonthEnd(ym), E = {}, posted = {}, out = [], lv = {};
   (data.hrEmp || []).forEach(function (r) { E[r.name] = r; });
@@ -19139,16 +19159,16 @@ function hrCalc(data, ym, today) {
     if (!(gross > 0)) return;
     var L = lv[w.name] || { paid: {}, unpaid: {} }, absent = 0;
     att.forEach(function (r) { if (r.name === w.name && r.status === 'غائب' && !L.paid[r.date] && !L.unpaid[r.date]) absent++; });
-    var unpaid = Object.keys(L.unpaid).length, absDays = hrR2(gross / 30 * (absent + unpaid)), ded = 0;
+    if (ym < ATT0) absent = 0; var unpaid = Object.keys(L.unpaid).length, absDays = hrR2(gross / 30 * (absent + unpaid)), ded = 0;
     /* ⏰ خصم التأخير (المسارين) + تعديل المدير على خانة الغياب لو موجود */
     var LT = attLateMonth(attSchedOf(data.settings), data.attendance || [], w.name, ym), lateDed = hrR2(LT.ded), ov = (data.hrAbsOv || []).filter(function (x) { return x.month === ym && x.name === w.name; }).pop();
-    var absDed = ov ? hrR2(Number(ov.amount) || 0) : hrR2(absDays + lateDed);
+    var oldP = ym < PAY0, absDed = ov ? hrR2(Number(ov.amount) || 0) : hrR2(absDays + lateDed);
     (data.hrDed || []).forEach(function (x) { if (x.name === w.name && x.month === ym) ded += Number(x.amount) || 0; });
     var clShort = 0; hrCloseShorts(data, ym, w.name).forEach(function (x) { clShort += x.amount; }); clShort = hrR2(clShort);
     var tmzB = 0, TMA = ((data.tmz || {})[ym] || {}).ann; if (TMA) TMA.list.forEach(function (o) { if (o.name === w.name) tmzB += Number(o.reward) || 0; });
     var inst = 0;
     hrAdvState(data, w.name).forEach(function (s) { if (s.rem > 0 && (s.adv.skip || []).indexOf(ym) < 0 && String(s.adv.date).slice(0, 7) <= ym) inst += Math.min(s.rem, Number(s.adv.inst) > 0 ? Number(s.adv.inst) : s.rem); });
-    var advDed = hrR2(Math.max(0, Math.min(inst, gross - absDed - ded - clShort)));
+    var advDed = oldP ? 0 : hrR2(Math.max(0, Math.min(inst, gross - absDed - ded - clShort)));
     out.push({ month: ym, name: w.name, basic: basic, allow: hrR2(allow), gross: hrR2(gross), absent: absent, unpaid: unpaid, absDed: absDed, absDays: absDays, lateDed: lateDed, late: { tot: LT.tot, bank: LT.cfg.bank, over: LT.over, block: LT.cfg.block, amt: LT.cfg.amt, blocks: LT.blocks, sumDed: LT.sumDed, bigN: LT.bigN, warn: LT.cfg.warn, big: LT.cfg.big, bigDed: LT.bigDed, grace: LT.grace }, absOv: ov ? { amount: ov.amount, reason: ov.reason, by: ov.by } : null, advDed: advDed, ded: hrR2(ded), clShort: clShort, bonus: tmzB, net: hrR2(gross - absDed - advDed - ded - clShort + tmzB), posted: false });
   });
   return out;
@@ -19424,7 +19444,7 @@ function hrExpiring(data, today, days) {
     hrMonth: 'الشهر', hrAbsent: 'أيام الغياب', hrUnpaid: 'بدون راتب', hrAbsDed: 'خصم الغياب والتأخير', hrAdvDed: 'قسط السلفة', hrOtherDed: 'خصومات أخرى', hrNet: 'الصافي',
     hrClShort: 'عجز الإقفال', hrClShortReason: 'عجز إقفال {0} — {1}', hrAutoBy: 'تلقائي من الإقفال', hrPayNote: 'عجز الإقفال يُخصم تلقائياً من الكاشير = مبيعات النظام − الإجمالي الفعلي في كل إقفال له في الشهر. خصم الغياب = (إجمالي الراتب ÷ 30) × (أيام الغياب + أيام الإجازة بدون راتب). الغياب يُحسب من سجل الحضور، ولا يُحسب على أيام الإجازة المسجلة. أيام الشهر الحالي تُحسب حتى اليوم فقط.',
     hrPost: '✅ اعتماد كشف الشهر', hrAdvEdited: '✅ تم تعديل السلفة', hrAdvSaveEdit: 'حفظ تعديل السلفة', hrAdvEditT: 'تعديل السلفة', hrSkipQ: 'تأجيل قسط سلفة {0} لشهر {1}؟', hrSkipMsg: 'لن يُخصم القسط من راتب هذا الشهر، ويبقى المبلغ في المتبقي ويُخصم في الأشهر التالية.', hrSkipBtn: '⏸ تأجيل القسط', hrUnskipQ: 'إلغاء تأجيل قسط {0} لشهر {1}؟', hrUnskipBtn: 'إلغاء التأجيل', hrSkipped: '⏸ تم تأجيل القسط لشهر {0}', hrUnskipped: '▶ تم إلغاء تأجيل قسط {0}', hrSkipShort: 'تأجيل قسط {0}', hrSkipTag: 'مؤجل: {0}', e_hradvless: 'لا يمكن أن يقل مبلغ السلفة عن المسدَّد منها ({0})', hrDedEditT: 'عدّل المبلغ واضغط خارج الخانة — يُعاد حساب الصافي', hrDedSetOk: '✅ تم تعديل خصومات {0}', hrPostSel: '✅ اعتماد المحددين ({0})', hrSelAll: 'تحديد الكل', hrSelNone: 'حدد موظفاً واحداً على الأقل', hrPostSelMsg: 'سيُعتمد {0} موظف: {1} — بصافي {2} ريال. الباقون يبقون مسودة ويمكن اعتمادهم لاحقاً.', hrPostedN: '✅ تم اعتماد رواتب {0} موظف لشهر {1}', hrPartTag: 'معتمد جزئياً', hrPostQ: 'اعتماد كشف رواتب {0}؟', hrPostMsg: 'بعد الاعتماد تُثبَّت الأرقام، وتُخصم أقساط السلف من المتبقي، ولا يمكن تعديل إجازات وخصومات هذا الشهر إلا بإلغاء الاعتماد.',
-    hrPosted: '✅ تم اعتماد كشف {0}', hrUnpost: '↩️ إلغاء الاعتماد', hrUnpostQ: 'إلغاء اعتماد كشف {0}', hrUnposted: 'تم إلغاء اعتماد الكشف', hrPostedTag: 'معتمد', hrDraftTag: 'مسودة — غير معتمد',
+    hrPosted: '✅ تم اعتماد كشف {0}', hrUnpost: '↩️ إلغاء الاعتماد', hrUnpostQ: 'إلغاء اعتماد كشف {0}', hrUnposted: 'تم إلغاء اعتماد الكشف', hrPostOld: '🗂️ فترة سابقة: ينحفظ للأرشيف بس. ما ينقص من الأرباح ولا من السلف، وما ينرسل كشف للعمال.', hrPostedTag: 'معتمد', hrDraftTag: 'مسودة — غير معتمد',
     hrNoPay: 'لا يوجد موظفون برواتب محددة — أدخل الراتب من «ملفات الموظفين»', hrTotalRow: 'الإجمالي',
     hrAdvT: '💵 السلف', hrAdvNew: 'تسجيل سلفة', hrAdvAmt: 'مبلغ السلفة', hrAdvInst: 'القسط الشهري (اتركه فارغاً لخصمها مرة واحدة)', hrAdvPaid: 'المسدّد', hrAdvRem: 'المتبقي',
     hrAdvSaved: '✅ تم تسجيل السلفة', hrAdvDelQ: 'حذف هذه السلفة؟', hrAdvDone: 'مسددة', hrAdvOpen: 'جارية', hrNoAdv: 'لا توجد سلف', hrDeleted: 'تم الحذف',
@@ -19507,7 +19527,7 @@ function hrPayView() {
   h += rows.length ? '<div class="tbl"><table><thead><tr>' + (canSel ? '<th class="noprint"><label class="pchk" style="padding:4px 8px" title="' + esc(t('hrSelAll')) + '"><input type="checkbox" id="hrSelAll" checked onchange="document.querySelectorAll(\'.hrSel\').forEach(function(c){c.checked=this.checked}.bind(this));hrSelCount()"></label></th>' : '') + '<th>' + esc(t('employee')) + '</th><th>' + esc(t('hrBasic')) + '</th><th>' + esc(t('hrAllow')) + '</th><th>' + esc(t('hrGross')) + '</th><th>' + esc(t('hrAbsent')) + '</th><th>' + esc(t('hrUnpaid')) + '</th><th>' + esc(t('hrAbsDed')) + '</th><th>' + esc(t('hrAdvDed')) + '</th><th>' + esc(t('hrClShort')) + '</th><th>' + esc(t('hrOtherDed')) + '</th><th>' + esc(t('hrNet')) + '</th></tr></thead><tbody>' + rows.map(function (r) {
     return '<tr class="' + (r.posted ? 'hrposted' : '') + '">' + (canSel ? '<td class="noprint">' + (r.posted ? '<span class="st ok">✅</span>' : '<label class="pchk" style="padding:4px 8px"><input type="checkbox" class="hrSel" value="' + esc(r.name) + '" checked onchange="hrSelCount()"></label>') + '</td>' : '') + '<td><b><bdi>' + esc(r.name) + '</bdi></b>' + (r.posted && !posted ? ' <small class="st ok">' + esc(t('hrPostedTag')) + '</small>' : '') + '</td><td class="n">' + num(r.basic) + '</td><td class="n">' + num(r.allow) + '</td><td class="n">' + num(r.gross) + '</td><td class="n ' + (r.absent ? 'neg' : '') + '">' + r.absent + '</td><td class="n">' + r.unpaid + '</td><td class="n ' + (r.absDed ? 'neg' : '') + '">' + num(r.absDed) + (r.absDays !== undefined && (r.lateDed || r.absOv) ? '<small class="sub2">' + (r.absOv ? '✍️ ' + esc(t('hrAbsOvTag')) : esc(t('hrAbsSplit', num(r.absDays), num(r.lateDed)))) + '</small>' : '') + (canSel && !r.posted && r.absDays !== undefined ? ' <button type="button" class="ghost sm noprint" title="' + esc(t('hrAbsEdit')) + '" onclick="hrAbsEdit(' + esc(q(r.name)) + ')">✏️</button>' : '') + '</td><td class="n">' + num(r.advDed) + '</td><td class="n ' + (r.clShort ? 'neg' : '') + '">' + num(r.clShort || 0) + '</td><td class="n">' + (canSel && !r.posted ? '<input type="number" min="0" step="any" inputmode="decimal" class="hrDedIn" value="' + (Number(r.ded) || 0) + '" title="' + esc(t('hrDedEditT')) + '" onchange="hrDedSet(' + q(r.name) + ',this)">' : num(r.ded)) + '</td><td class="n"><b>' + num(r.net) + '</b>' + (r.bonus ? '<small class="sub2">🏆 +' + num(r.bonus) + '</small>' : '') + '</td></tr>';
   }).join('') + '<tr>' + (canSel ? '<td class="noprint"></td>' : '') + '<td><b>' + esc(t('hrTotalRow')) + '</b></td><td></td><td></td><td class="n"><b>' + num(T.gross) + '</b></td><td></td><td></td><td class="n"><b>' + num(T.absDed) + '</b></td><td class="n"><b>' + num(T.advDed) + '</b></td><td class="n"><b>' + num(T.clShort) + '</b></td><td class="n"><b>' + num(T.ded) + '</b></td><td class="n"><b class="amt-pos">' + num(T.net) + '</b></td></tr></tbody></table></div>' : '<p class="empty">' + esc(t('hrNoPay')) + '</p>';
-  h += '<p class="hint" style="margin:10px 0 0">' + esc(t('hrPayNote')) + '</p>';
+  h += '<p class="hint" style="margin:10px 0 0">' + esc(t(HRM < PAY0 ? 'hrPostOld' : 'hrPayNote')) + '</p>';
   if (rows.length) h += '<div class="mrow2 noprint" style="margin-top:12px"><button class="btn" onclick="window.print()">' + esc(t('hrPrint')) + '</button>' + (anyP ? '<button class="ghost" onclick="hrUnpost()">' + esc(t('hrUnpost')) + '</button>' : '') + (posted ? '' : '<button class="primary" id="hrPostBtn" onclick="hrPost()">' + esc(t('hrPostSel', rows.filter(function (r) { return !r.posted; }).length)) + '</button>') + '</div>';
   h += '</div>';
   // السلف
@@ -19545,7 +19565,7 @@ function hrPost() {
   var names = hrSelNames(); if (!names.length) return toast('⚠️ ' + t('hrSelNone'), true);
   var R0 = hrCalc(DB, HRM, todayS()).filter(function (r) { return names.indexOf(r.name) > -1; }), tot = 0; R0.forEach(function (r) { tot += Number(r.net) || 0; });
   var NG = R0.filter(function (r) { return r.net < 0; }); if (NG.length) return toast(t('e_hrneg', NG.map(function (r) { return nmT(r.name); }).join('، ')), true);
-  ask({ title: t('hrPostQ', HRM), msg: t('hrPostSelMsg', names.length, names.join('، '), num(Math.round(tot * 100) / 100)) + '\n' + t('hrPostMsg'), ok: t('hrPost') }).then(function (ok) { if (ok) hrOp('post', { month: HRM, names: names }, t('hrPostedN', names.length, HRM)); });
+  ask({ title: t('hrPostQ', HRM), msg: t('hrPostSelMsg', names.length, names.join('، '), num(Math.round(tot * 100) / 100)) + '\n' + t(HRM < PAY0 ? 'hrPostOld' : 'hrPostMsg'), ok: t('hrPost') }).then(function (ok) { if (ok) hrOp('post', { month: HRM, names: names }, t('hrPostedN', names.length, HRM)); });
 }
 function hrUnpost() { ask({ title: t('hrUnpostQ', HRM), reason: true, danger: true, ok: t('hrUnpost') }).then(function (r) { if (r) hrOp('unpost', { month: HRM }, t('hrUnposted'), null, r); }); }
 function hrPostedFor(n, ym) { return (DB.hrPayroll || []).some(function (p) { return p.name === n && p.month === ym; }); }
@@ -19662,7 +19682,7 @@ function otRec(data, m) { return (data.oblTrack || []).find(function (x) { retur
 /* المرحّل للشهر m = اعتماد الشهر اللي قبله (+ زيادة / − عجز) */
 function otCarryInto(data, m) { var r = otRec(data, otPrevM(m)); return r && r.appr ? { from: r.month, amount: Number(r.appr.amount) || 0, by: r.appr.by, at: r.appr.at } : null; }
 function otRows(data, m) {
-  var rec = otRec(data, m) || { paid: {} }, PD = rec.paid || {}, S = [], O = [], payM = (data.hrPayroll || []).filter(function (p) { return p.month === m; }), PN = {};
+  var rec = otRec(data, m) || { paid: {} }, PD = rec.paid || {}, S = [], O = [], payM = (data.hrPayroll || []).filter(function (p) { return p.month === m && !p.old; }), PN = {};
   if (payM.length) payM.forEach(function (p) { PN[p.name] = 1; S.push({ k: 'S|' + p.name, name: p.name, amount: hrR2(Number(p.net) || 0) }); });
   else (data.hrEmp || []).forEach(function (e) { var w0 = (data.workers || []).find(function (x) { return x.name === e.name; }); if (w0 && String(w0.active || '') === 'موقوف') return; var g0 = (Number(e.basic) || 0) + (Number(e.housing) || 0) + (Number(e.transport) || 0) + (Number(e.other) || 0); if (g0 > 0) { PN[e.name] = 1; S.push({ k: 'S|' + e.name, name: e.name, amount: null }); } });
   (data.obligations || []).forEach(function (o) { if (!(m >= o.start && (!o.end || m <= o.end))) return; var row = { k: 'O|' + o.id, name: o.name || o.type, sub: [o.type !== o.name ? o.type : '', o.loc ? ((data.locations || []).find(function (l) { return l.code === o.loc; }) || {}).name || o.loc : ''].filter(Boolean).join(' — '), amount: hrR2(oblMonthly(o)) };
@@ -20362,7 +20382,7 @@ function mrCalc(data, ym, items) { var VRL = function (c) { return locVatD(data,
   var exp = 0, sal = 0, salByLoc = {}, salAdm = {}, admPool = 0;
   (data.expenses || []).forEach(function (e) { if ((e.kind === 'مصروف' || !e.kind) && inM(e.forM ? e.forM + '-01' : e.date)) exp += Number(e.amount) || 0; });
   (data.hrPayroll || []).forEach(function (p) {
-    var pf = p.month + '-01', pt = hrMonthEnd(p.month), a0 = pf > from ? pf : from, b0 = pt < to ? pt : to; if (a0 > b0) return;
+    if (p.old) return; var pf = p.month + '-01', pt = hrMonthEnd(p.month), a0 = pf > from ? pf : from, b0 = pt < to ? pt : to; if (a0 > b0) return;
     /* بعد اعتماد المسيّر وتنفيذ الخصومات: الصافي + قسط السلفة (السلفة صُرفت نقداً مسبقاً) — خصم العجز والغياب والجزاءات لا يُحسب تكلفة */
     var sv = ((Number(p.net) || 0) + (Number(p.advDed) || 0)) * mrDays(a0, b0) / mrDays(pf, pt); sal += sv;
     var WL = wLocs(data, p.name);
@@ -20424,7 +20444,7 @@ function mrCalc(data, ym, items) { var VRL = function (c) { return locVatD(data,
     cvPermW: '🏭 تحويل الأصناف في المستودع — تسجيل', permOther: 'باقي الصلاحيات',
     btStRecv: 'مستلم — بانتظار التعميد', btShortTag: 'ناقص', btRecvBy: 'استلمه {0} — {1}', btSentRecv: 'انرسل {0} — وصل {1}', btRecvOk: 'وصل {0}', coL: 'الشركة', coNone: 'بدون', coAdd: 'إضافة شركة/مندوب جديد', coNewQ: 'اسم الشركة/المندوب الجديد:', coT: 'ربط الأصناف بالشركات', coBtn: 'الشركات',
     coHint: 'النظام قرأ أسماء الأصناف واقترح الشركة (أم صالح وام صالح واحد، صرة وصره واحد…). اختر لكل مجموعة المندوب/الشركة من القائمة، أو تنضاف كمندوب جديد، وشيل الصح عن اللي ما تبغاه. الأصناف اللي لها شركة من قبل ما تتغيّر.',
-    prc: 'مقارنة الأسعار', pfh: 'تسليم الأرباح', wal: 'المحفظة', sfWal: 'محفظة علي', ivExp: 'تاريخ الانتهاء', ivExpNo: 'بدون انتهاء', e_ivexpN: 'اكتب تاريخ الانتهاء: {0}', e_ivexp: 'لازم تكتب تاريخ الانتهاء — سطر {0}', ieNoExp: 'الصنف ما له تاريخ انتهاء (زي العسل)', expSoonT: 'قاربت على الانتهاء', expDays: 'باقي {0} يوم', expGone: 'منتهي', arcB: 'من الأرشيف (أقدم من 45 يوم)', arcEditQ: 'تعديل إقفال من الأرشيف — اكتب السبب', updIng: '⏳ يحدّث…', updFail: '⚠️ ما قدر يحدّث — يحاول مرة ثانية', bkInvC: 'فواتير', bkTrC: 'تحويل', trqWhyQ: 'ليش أرسلت أقل من المطلوب؟', trqWhyQ2: 'ليش وصل طلب {0} ناقص؟', trqWhyNote: 'ملاحظة (اختياري، وإجباري لو «سبب ثاني»)', trqWhyT: 'عليك توضيح نقص ({0})', trqWhyBtn: 'وضّح السبب', trqWhySent: 'وصل توضيحك للمدير', trqWhyWait: 'ينتظر توضيح الناقل', trqSsType: 'نقص إرسال', trqReqQ: 'المطلوب', trqSsResend: 'يرسل الباقي', trqSsClose: 'اقفل', trqSsResendQ: 'ينسوى طلب نقل جديد بالباقي من {0}؟', trqSsCloseQ: 'قفل نقص {0} — اكتب السبب', trqSsResent: 'انرسل الباقي {0}', trqSsClosed: 'مقفول', hrBack: 'رجع {0}', hrLate: 'تأخر {0} يوم', waT: 'تجربة خدمة العملاء', wlT: 'واتساب العملاء', waNew: 'محادثة جديدة', waHint: 'اكتب كأنك عميل — الرد آلي، وطلبات التوفر توصل الفرع فعلاً (تجربة).', waPh: 'اكتب كعميل…', waSend: 'إرسال', waWait: 'ننتظر رد الفرع: {0} — {1} (وصل لـ {2})', waConvN: 'محادثة {0} — {1} ({2} رسالة)', waGone: 'الطلب انتهى أو انرد عليه', waAskT: 'عميل يسأل — متوفر عندك؟', waYes: 'متوفر', waNo: 'غير متوفر', waThx: 'وصل ردك للعميل', e_trqwhy: 'اختر سبب النقص', bkLive: 'الجرود الشغالة', bkNoLive: 'ما فيه جرد شغال الحين — المعتمد تلقاه في الأرشيف تحت', bkArch: 'أرشيف الجرود', bkArchM: 'جرد {0} — {1}', bkArchN: '{0} قسم', bkXlArch: 'ملف ديجيتال برو — كل أقسام هالشهر', sfWalUse: 'وين صرفها {0}', sfWalLeft: 'الباقي في المحفظة الحين', sfDepUse: 'وين صرف {0} العهدة', exMonSp: 'مصاريف {0}: {1}', pStockMy: '📦 يشوف كميات فرعه بس (بدون أسعار)', ieSale: 'سعر البيع للحبة', bkZeroRest: 'خلّ الباقي كله صفر ({0} صنف)', bkZeroQ: '{0} صنف ما انعدّت تنحط صفر، وما تطلع في ملف ديجيتال برو ولا في الجرد الجاي. أكيد؟', bkXlAll: 'كل الأقسام المعتمدة — ملف إكسل واحد ({0} قسم)', bkCyc: 'الدورة {0}: انجرد {1} من {2} صنف', bkExp: 'المتوقع', bkMatchN: '{0} مطابق', bkDiffN: '{0} فيها فرق', sfWret: 'رجّعه علي من المحفظة', sfDep: 'عهدة مسلّمة', sfCret: 'عهدة مرتجعة', sfDepOld: 'عهد كانت عند الموظفين قبل التحديث', lgInvR: 'مرتجع', lgCust: 'عهدة', expSpAdm: 'منها {0} من الصندوق/تحويل (المدير)', trBtn: 'أرشيف المحذوفات', trT: '🗂️ أرشيف المحذوفات ({0})', trNone: 'ما في شي محذوف', trBy: 'حذفه {0}', trWhy: 'السبب', hdBanner: '⚠️ {0} موظف وصلت خصوماتهم 50% من الراتب أو أكثر', hdT: '⚠️ خصومات وصلت 50% من الراتب', hdRow: '{0}: خصومات {1} من راتب {2} ({3}%)', hdHint: 'للعلم فقط — القرار لك، والمسيّر ما تغيّر.',
+    prc: 'مقارنة الأسعار', pfh: 'تسليم الأرباح', wal: 'المحفظة', sfWal: 'محفظة علي', sfPfT: 'تسليم الأرباح لمعاذ', ivExp: 'تاريخ الانتهاء', ivExpNo: 'بدون انتهاء', e_ivexpN: 'اكتب تاريخ الانتهاء: {0}', e_ivexp: 'لازم تكتب تاريخ الانتهاء — سطر {0}', ieNoExp: 'الصنف ما له تاريخ انتهاء (زي العسل)', expSoonT: 'قاربت على الانتهاء', expDays: 'باقي {0} يوم', expGone: 'منتهي', arcB: 'من الأرشيف (أقدم من 45 يوم)', arcEditQ: 'تعديل إقفال من الأرشيف — اكتب السبب', updIng: '⏳ يحدّث…', updFail: '⚠️ ما قدر يحدّث — يحاول مرة ثانية', bkInvC: 'فواتير', bkTrC: 'تحويل', trqWhyQ: 'ليش أرسلت أقل من المطلوب؟', trqWhyQ2: 'ليش وصل طلب {0} ناقص؟', trqWhyNote: 'ملاحظة (اختياري، وإجباري لو «سبب ثاني»)', trqWhyT: 'عليك توضيح نقص ({0})', trqWhyBtn: 'وضّح السبب', trqWhySent: 'وصل توضيحك للمدير', trqWhyWait: 'ينتظر توضيح الناقل', trqSsType: 'نقص إرسال', trqReqQ: 'المطلوب', trqSsResend: 'يرسل الباقي', trqSsClose: 'اقفل', trqSsResendQ: 'ينسوى طلب نقل جديد بالباقي من {0}؟', trqSsCloseQ: 'قفل نقص {0} — اكتب السبب', trqSsResent: 'انرسل الباقي {0}', trqSsClosed: 'مقفول', hrBack: 'رجع {0}', hrLate: 'تأخر {0} يوم', waT: 'تجربة خدمة العملاء', wlT: 'واتساب العملاء', waNew: 'محادثة جديدة', waHint: 'اكتب كأنك عميل — الرد آلي، وطلبات التوفر توصل الفرع فعلاً (تجربة).', waPh: 'اكتب كعميل…', waSend: 'إرسال', waWait: 'ننتظر رد الفرع: {0} — {1} (وصل لـ {2})', waConvN: 'محادثة {0} — {1} ({2} رسالة)', waGone: 'الطلب انتهى أو انرد عليه', waAskT: 'عميل يسأل — متوفر عندك؟', waYes: 'متوفر', waNo: 'غير متوفر', waThx: 'وصل ردك للعميل', e_trqwhy: 'اختر سبب النقص', bkLive: 'الجرود الشغالة', bkNoLive: 'ما فيه جرد شغال الحين — المعتمد تلقاه في الأرشيف تحت', bkArch: 'أرشيف الجرود', bkArchM: 'جرد {0} — {1}', bkArchN: '{0} قسم', bkXlArch: 'ملف ديجيتال برو — كل أقسام هالشهر', sfWalUse: 'وين صرفها {0}', sfWalLeft: 'الباقي في المحفظة الحين', sfDepUse: 'وين صرف {0} العهدة', exMonSp: 'مصاريف {0}: {1}', pStockMy: '📦 يشوف كميات فرعه بس (بدون أسعار)', ieSale: 'سعر البيع للحبة', bkZeroRest: 'خلّ الباقي كله صفر ({0} صنف)', bkZeroQ: '{0} صنف ما انعدّت تنحط صفر، وما تطلع في ملف ديجيتال برو ولا في الجرد الجاي. أكيد؟', bkXlAll: 'كل الأقسام المعتمدة — ملف إكسل واحد ({0} قسم)', bkCyc: 'الدورة {0}: انجرد {1} من {2} صنف', bkExp: 'المتوقع', bkMatchN: '{0} مطابق', bkDiffN: '{0} فيها فرق', sfWret: 'رجّعه علي من المحفظة', sfDep: 'عهدة مسلّمة', sfCret: 'عهدة مرتجعة', sfDepOld: 'عهد كانت عند الموظفين قبل التحديث', lgInvR: 'مرتجع', lgCust: 'عهدة', expSpAdm: 'منها {0} من الصندوق/تحويل (المدير)', trBtn: 'أرشيف المحذوفات', trT: '🗂️ أرشيف المحذوفات ({0})', trNone: 'ما في شي محذوف', trBy: 'حذفه {0}', trWhy: 'السبب', hdBanner: '⚠️ {0} موظف وصلت خصوماتهم 50% من الراتب أو أكثر', hdT: '⚠️ خصومات وصلت 50% من الراتب', hdRow: '{0}: خصومات {1} من راتب {2} ({3}%)', hdHint: 'للعلم فقط — القرار لك، والمسيّر ما تغيّر.',
     btRetBtn: 'رجّعه للمرسل', btRetQ: 'ترجيع {0} لـ {1}', btRetMsg: 'اكتب السبب — يوصله إشعار ويعدّله ويرسله من جديد بنفس الرقم', btRetDone: 'رجع النقل للمرسل', btStRet: 'مرجّع للمرسل', btResendBtn: 'عدّل وأرسل', btResendT: 'تعديل وإرسال {0}', btResendDone: 'انرسل {0} من جديد', mdBtRet: 'رجّع لك المدير النقل {0}: {1}', btEditL: 'تعديل', btDocL: 'المرفق', btCancelL: 'إلغاء',
     fdLogT: 'السجل',
     shopSelAll: 'حدد الكل', shopSelN: 'محدد {0}', shopSelOrd: 'طلبت المحدد ({0})', shopSelArr: 'وصل المحدد ({0})', shopSelClr: 'إلغاء التحديد', shopSelNone: 'المحدد كله مطلوب من قبل',
@@ -21086,7 +21106,7 @@ function oblCalc(data, from, to) {
     else R.byLoc[loc || ''] = (R.byLoc[loc || ''] || 0) + v; }
   var m = from.slice(0, 7), last = to.slice(0, 7), guard = 0, PAID = {};
   /* راتب موظف رُحِّل له مسيّر في «الموارد البشرية» لنفس الشهر لا يُحسب مرة ثانية من الالتزامات */
-  (data.hrPayroll || []).forEach(function (p) { PAID[p.month + '|' + p.name] = 1; });
+  (data.hrPayroll || []).forEach(function (p) { if (!p.old) PAID[p.month + '|' + p.name] = 1; });
   while (m <= last && guard++ < 1200) {
     var ms = m + '-01', me = hrMonthEnd(m), a = ms > from ? ms : from, b = me < to ? me : to;
     var f = (Math.round((sdParse(b) - sdParse(a)) / 86400000) + 1) / (Math.round((sdParse(me) - sdParse(ms)) / 86400000) + 1);
