@@ -17,7 +17,7 @@
 <link rel="icon" type="image/png" href="https://app.abusharha.sa/icon-192.png?v=450">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Noto+Naskh+Arabic:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Noto+Naskh+Arabic:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{
   --bg:#f5eee2;--surface:#fffbf4;--surface2:#efe4d3;--ink:#2b2017;--muted:#76654f;--line:#e2d4be;
@@ -5722,7 +5722,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 454, APP_DATE = '2026-12-26';
+var APP_BUILD = 455, APP_DATE = '2026-12-26';
 var MODE = (typeof location !== 'undefined' && /[?&]demo=1\b/.test(location.search || '')) ? 'demo' : (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var SKIN = document.documentElement.hasAttribute('data-skin');
 var LANGS = ['ar', 'ur', 'hi', 'bn'], LANG_NAMES = { ar: 'العربية', ur: 'اردو', hi: 'हिन्दी', bn: 'বাংলা' }, LANG = 'ar', LI = 0;
@@ -5755,9 +5755,10 @@ function t(k) { var e = I18N[k], s = e ? (e[LI] || e[0]) : k, a = arguments; ret
 var ROLE_LBL = {};
 function v(s) { if (ROLE_LBL[s]) return ROLE_LBL[s]; if (!LI) return s; var m = VAL[s]; return m ? m[LI - 1] : s; }
 function unitT(u) { u = String(u || ''); if (!LI) return u; UNITW.forEach(function (w) { u = u.split(w[0]).join(w[LI]); }); return u; }
-function num(n) { return (Math.round(Number(n) * 100) / 100).toLocaleString('en-US'); }
+var NF0 = new Intl.NumberFormat('en-US'), DNC = {};
+function num(n) { return NF0.format(Math.round(Number(n) * 100) / 100); }
 function money2(n) { return num(n) + ' ' + t('sar'); } // بالهللات (للتحويل المخزني)
-function money(n) { return Math.round(n).toLocaleString('en-US') + ' ' + t('sar'); }
+function money(n) { return NF0.format(Math.round(n)) + ' ' + t('sar'); }
 function store(k, val) { try { if (val === undefined) return localStorage.getItem(k); if (val === null) localStorage.removeItem(k); else localStorage.setItem(k, val); } catch (e) { if (typeof __writeData_ === 'function') throw e; return null; } } /* 🛡️ 379: على السيرفر أي فشل قراءة/حفظ يوقف العملية (ما يطلع «تم» وهو ما حفظ) */
 function pad(n) { return (n < 10 ? '0' : '') + n; }
 /* ⏰ الوقت دايماً بتوقيت الرياض مهما كان توقيت الجهاز (جوال/لابتوب مضبوط على دولة ثانية) */
@@ -5839,7 +5840,8 @@ function hjYM(ym) { var p = String(ym).split('-'), a = hijriOf(ym + '-01'), b = 
 function hcTag() { document.querySelectorAll('input[type=date],input[type=month]').forEach(function (e) { var s = e.nextElementSibling, x = e.value ? (e.type === 'month' ? hjYM(e.value) : hjD(e.value)) : ''; if (!s || !s.classList.contains('hjL')) { if (!x) return; s = document.createElement('small'); s.className = 'hjL'; e.insertAdjacentElement('afterend', s); } if (s.textContent !== x) s.textContent = x; }); }
 document.addEventListener('DOMContentLoaded', function () { hcTag(); var tm = 0; new MutationObserver(function (L) { if (tm) return; for (var i = 0; i < L.length; i++) if (L[i].addedNodes.length) { tm = setTimeout(function () { tm = 0; hcTag(); }, 60); return; } }).observe(document.body, { childList: true, subtree: true }); setInterval(function () { if (!document.hidden) hcTag(); }, 1500); });
 function shortDate(s) { s = String(s || ''); var tm = s.length > 11 ? ' ' + fmt12(s.slice(11)) : ''; return s.slice(0, 10) === todayS() ? t('today') + tm : s.slice(5, 10) + tm; }
-function dayName(d) { var p = String(d).split('-'), x = new Date(+p[0], +p[1] - 1, +p[2]); try { return x.toLocaleDateString({ ar: 'ar-EG', ur: 'ur-PK', hi: 'hi-IN', bn: 'bn-BD' }[LANG], { weekday: 'long' }); } catch (e) { return ''; } }
+function dayName(d) { var k = LANG + d; return DNC[k] || (DNC[k] = dayName0(d)); }
+function dayName0(d) { var p = String(d).split('-'), x = new Date(+p[0], +p[1] - 1, +p[2]); try { return x.toLocaleDateString({ ar: 'ar-EG', ur: 'ur-PK', hi: 'hi-IN', bn: 'bn-BD' }[LANG], { weekday: 'long' }); } catch (e) { return ''; } }
 function toast(msg, bad) { var x = $('toast'); x.textContent = msg; x.className = 'show' + (bad ? ' bad' : ''); clearTimeout(x._h); x._h = setTimeout(function () { x.className = bad ? 'bad' : ''; }, bad ? 4200 : 2600); }
 function tErr(e) {
   if (/Lock timeout|another process|holding the lock/i.test(String(e && e.message || e))) return t('e_busyw');
@@ -6104,7 +6106,11 @@ var DHASH = {}, DRAW = {};
 /* 439: السيرفر عليه نسخة أجدد ← نعيد فتح التطبيق مرة وحدة، وهو في الرئيسية وما فيه شي مفتوح ولا شي ينحفظ */
 var BVN = 0;
 function bvSee(n) { n = Number(n) || 0; if (n > APP_BUILD && store('tamr-rl') !== String(n)) BVN = n; }
-function bvGo() { if (!BVN || MODE !== 'api' || CUR !== 'home' || BUSY || FASTN || !$('modal').hidden || !$('login').hidden || document.hidden || navigator.onLine === false) return; var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; if (Array.prototype.some.call(document.querySelectorAll('.waov'), function (o) { return !o.hidden; })) return; store('tamr-rl', String(BVN)); BVN = 0; location.reload(); }
+function bvGo() { if (!BVN || MODE !== 'api' || CUR !== 'home' || BUSY || FASTN || !$('modal').hidden || !$('login').hidden || document.hidden || navigator.onLine === false) return; var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; if (Array.prototype.some.call(document.querySelectorAll('.waov'), function (o) { return !o.hidden; })) return; var n = BVN; BVN = 0; if (Date.now() - SHT < 60000) return; SHT = Date.now(); shellNew().then(function (b) { if (b < n) return; var go = function () { if (CUR !== 'home' || BUSY || FASTN || !$('modal').hidden || !$('login').hidden) { BVN = n; SHT = 0; return; } store('tamr-rl', String(n)); location.reload(); }; go(); }); }
+/* 455: ينزّل النسخة الجديدة ويحفظها، ويرجع رقمها. ما يحفظ نسخة أقدم من اللي عنده */
+var SHT = 0;
+function shellNew() { return fetch('./', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (x) { var b = Number((/var APP_BUILD = (\d+)/.exec(x) || [])[1]) || 0; if (b <= APP_BUILD || !/<\/html>\s*$/.test(x)) return b; if (!window.caches || !('serviceWorker' in navigator)) return b; return caches.open('abu-shell-1').then(function (c) { return c.put('/', new Response(x, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })); }).then(function () { return b; }, function () { return b; }); }).catch(function () { return 0; }); }
+try { if (MODE === 'api' && 'serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.nv) bvSee(e.data.nv); }); } catch (e) { }
 setInterval(bvGo, 4000);
 function deltaMerge(j) {
   if (!j.h || !j.r) return;
@@ -16741,7 +16747,8 @@ function sdLiteDone(id) { ask({ title: '✅ ' + t('sdSt_done'), html: '<textarea
 function sdLiteNote(id) { ask({ title: '💬', html: '<textarea id="sdLn" rows="3" style="width:100%"></textarea>', ok: t('sdSend'), collect: function () { var n0 = $('sdLn').value.trim(); return n0 ? { n: n0 } : t('sdReplyPh'); } }).then(function (r) { if (r && r.v) run('sanadOp', ['note', { id: id, note: r.v.n }], '✅', renderSanad); }); }
 function sdLitePhoto(f) { if (!f) return; var fr = new FileReader(); fr.onload = function (e) { var img = new Image(); img.onload = function () { var sc = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); SDL.media.push({ mime: 'image/jpeg', b64: c.toDataURL('image/jpeg', 0.85).split(',')[1] }); renderSanad(); }; img.src = e.target.result; }; fr.readAsDataURL(f); }
 function sdLiteUp() { var tx = $('sdUx').value.trim(); if (!tx) return toast('⚠️ ' + t('sdUpText'), true); var md = SDL.media.slice(); run('sanadUp', [{ kind: SDL.kind, title: $('sdUt').value.trim(), text: tx, media: md }], '📨 ' + t('sdUpSent'), function () { SDL.media = []; renderSanad(); }); }
-var SD_CHG = [['454', 'المصاريف تتسجل وتتعدل من شاشة «مصاريف أخرى» فقط، وتبويب المصاريف داخل الالتزامات صار للعرض'],
+var SD_CHG = [['455', 'فتح التطبيق أسرع: يفتح من الجوال على طول، والنسخة الجديدة تتحمل بالخلفية وتتركب لحالها'],
+  ['454', 'المصاريف تتسجل وتتعدل من شاشة «مصاريف أخرى» فقط، وتبويب المصاريف داخل الالتزامات صار للعرض'],
   ['453', 'المصروفات صارت 3 أقسام: الالتزامات والمصاريف والتجديدات، وفوقها مجموع كل قسم والإجمالي، وتقرير لأي شهر أو السنة. ومصروفات المنزل لها قسم، وزر سداد للعامل بضغطة. والتقويم صار ميلادي وهجري (أم القرى) في كل خانات التاريخ'],
   ['452', 'قسم التقنية صار مربعات، وشكل المناسبات صار فيه'],
   ['451', 'اسم التطبيق تحت الأيقونة على الجوال والكمبيوتر صار بالإنجليزي'],
