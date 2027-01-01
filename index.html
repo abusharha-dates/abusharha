@@ -2146,6 +2146,7 @@ var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.go
       </div>
       <div id="cvAvail" class="avail"></div>
       <div id="cvCalc" class="calc"></div>
+      <div id="cvQL"></div><button type="button" class="ghost" id="cvMore" style="width:100%;margin-bottom:10px"></button>
       <button class="primary big" id="cvSave" data-t="cvSave"></button>
     </div>
     <div class="card"><h2 data-t="cvHist"></h2><div id="cvHist"></div></div>
@@ -5543,6 +5544,8 @@ bcvT: ['جرد يحتاج تدقيقك', 'گنتی آپ کی جانچ کی من�
   cvMargin: ['نسبة الربح', 'منافع کی شرح', 'लाभ दर', 'লাভের হার'],
   cvOut: ['سيُضاف للمخزون: {0} × «{1}» (كود {2})', 'اسٹاک میں شامل: {0} × «{1}» (کوڈ {2})', 'स्टॉक में जुड़ेगा: {0} × «{1}» (कोड {2})', 'স্টকে যোগ হবে: {0} × «{1}» (কোড {2})'],
   cvFormula: ['تكلفة العبوة = (سعر الكرتون × عدد الكراتين + سعر العبوة الفارغة × عدد العبوات) ÷ عدد العبوات', 'فی یونٹ لاگت = (کارٹن قیمت × تعداد + خالی پیکٹ × تعداد) ÷ یونٹ', 'प्रति इकाई लागत = (कार्टन × संख्या + खाली पैकेट × संख्या) ÷ इकाइयाँ', 'প্রতি একক খরচ = (কার্টন × সংখ্যা + খালি প্যাকেট × সংখ্যা) ÷ একক'],
+  cvMoreB: ['صنف ثاني', 'دوسرا آئٹم', 'दूसरा आइटम', 'আরেকটি পণ্য'],
+  cvAll: ['حفظ الكل ({0})', 'سب محفوظ کریں ({0})', 'सब सहेजें ({0})', 'সব সংরক্ষণ ({0})'],
   cvSave: ['تنفيذ التحويل', 'تبدیلی کریں', 'रूपांतरण करें', 'রূপান্তর করুন'],
   cvDone: ['✅ تم التحويل {0}: أُضيف {1} عبوة', '✅ تبدیلی {0}: {1} یونٹ شامل', '✅ रूपांतरण {0}: {1} इकाइयाँ जुड़ीं', '✅ রূপান্তর {0}: {1} একক যোগ হয়েছে'],
   cvHist: ['سجل التحويلات', 'تبدیلیوں کا ریکارڈ', 'रूपांतरण रिकॉर्ड', 'রূপান্তরের রেকর্ড'],
@@ -5757,7 +5760,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var APP_BUILD = 467, APP_DATE = '2026-12-26';
+var CV_Q = {}; var APP_BUILD = 468, APP_DATE = '2026-12-26';
 var LAB = typeof window !== 'undefined' && window.__PV && window.__PV.lab ? window.__PV : null;
 var MODE = LAB ? 'demo' : typeof window !== 'undefined' && window.__PV ? 'pv' : (typeof location !== 'undefined' && /[?&]demo=1\b/.test(location.search || '')) ? 'demo' : (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var SKIN = document.documentElement.hasAttribute('data-skin');
@@ -7699,7 +7702,9 @@ var Demo = finWrap((function () {
       __NGO = 'tasks'; ntf([x.worker], kind === 'نقل' ? '📋 مهمة نقل جديدة من ' + w.name + '\n' + nm(x.item) + ' × ' + Number(x.qty) + '\n' + lname(x.from) + ' ← ' + lname(x.to) + (x.note ? '\n📝 ' + x.note : '') : '📋 مهمة جديدة من ' + w.name + '\n' + String(x.title).trim() + (x.note ? '\n📝 ' + x.note : ''), w.name);
       save(); return allFor(w);
     },
-    convertStock: function (tok, cv) {
+    /* 468: عدة أصناف في حفظة وحدة — يا تنحفظ كلها يا ولا وحدة */
+    convMany: function (tok, L, nc) { var w = wuser(tok); needP(w, 'convert'); nc = String(nc || ''); if (!Array.isArray(L) || !L.length || L.length > 40 || !/^[0-9a-z]{8,40}$/i.test(nc)) throw new Error('e_type'); if (D.conversions.some(function (x) { return x.nc === nc; })) return allFor(w); var snap = JSON.stringify(D), ids = [], self = Demo; try { L.forEach(function (x) { ids.push(self.convertStock(tok, Object.assign({}, x, { _id: '' }), CV_Q)); }); } catch (e) { D = JSON.parse(snap); throw e; } D.conversions.forEach(function (x) { if (ids.indexOf(x.id) > -1) x.nc = nc; }); save(); var o = allFor(w); o.lastConversion = ids[0] + (ids.length > 1 ? ' ← ' + ids[ids.length - 1] : ''); return o; },
+    convertStock: function (tok, cv, q9) {
       var pa0 = D.settings.find(function (x) { return x.key === 'packAlias'; }); try { PACK_ALIAS = pa0 && pa0.value ? JSON.parse(pa0.value) : {}; } catch (e) { PACK_ALIAS = {}; }
       var w = wuser(tok); needP(w, 'convert'); var src = D.items.find(function (i) { return i.code === cv.item; });
       if (!src) throw new Error('e_item');
@@ -7721,7 +7726,7 @@ var Demo = finWrap((function () {
       apply({ type: 'تحويل مخزني', item: src.code, from: cv.loc, qty: cartons, worker: w.name, note: id + ': تفريغ إلى ' + k.units + ' ' + pk[1] });
       apply({ type: 'تحويل مخزني', item: code, to: cv.loc, qty: k.units, worker: w.name, note: id + ': من ' + cartons + ' كرتون', expiry: s ? s.expiry : '' });
       D.conversions.push({ id: id, date: now(), worker: w.name, loc: cv.loc, srcItem: src.code, srcName: src.name, cartons: cartons, per: per, pack: pack, packPrice: Number(cv.packPrice) || 0, units: k.units, outItem: code, outName: name, cartonCost: cc, totalCost: Math.round(k.total * 100) / 100, unitCost: uc, salePrice: sp, profit: Math.round(k.profit * 100) / 100 });
-      save(); var o = allFor(w); o.lastConversion = id; return o;
+      if (q9 === CV_Q) return id; save(); var o = allFor(w); o.lastConversion = id; return o;
     },
     editConversion: function (tok, id, cv, reason) {
       var w = wuser(tok); mgr(w); needP(w, 'convEdit'); needReason(reason); cv = cv || {};
@@ -17182,7 +17187,7 @@ function sdLiteDone(id) { ask({ title: '✅ ' + t('sdSt_done'), html: '<textarea
 function sdLiteNote(id) { ask({ title: '💬', html: '<textarea id="sdLn" rows="3" style="width:100%"></textarea>', ok: t('sdSend'), collect: function () { var n0 = $('sdLn').value.trim(); return n0 ? { n: n0 } : t('sdReplyPh'); } }).then(function (r) { if (r && r.v) run('sanadOp', ['note', { id: id, note: r.v.n }], '✅', renderSanad); }); }
 function sdLitePhoto(f) { if (!f) return; var fr = new FileReader(); fr.onload = function (e) { var img = new Image(); img.onload = function () { var sc = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); SDL.media.push({ mime: 'image/jpeg', b64: c.toDataURL('image/jpeg', 0.85).split(',')[1] }); renderSanad(); }; img.src = e.target.result; }; fr.readAsDataURL(f); }
 function sdLiteUp() { var tx = $('sdUx').value.trim(); if (!tx) return toast('⚠️ ' + t('sdUpText'), true); var md = SDL.media.slice(); run('sanadUp', [{ kind: SDL.kind, title: $('sdUt').value.trim(), text: tx, media: md }], '📨 ' + t('sdUpSent'), function () { SDL.media = []; renderSanad(); }); }
-var SD_CHG = [['467', 'الحفظ أسرع. المورد اللي ما له ضريبة ما تنحسب له. خطة الديون: الضريبة والربح كلها ربح'], ['466', 'الصندوق: زر «ثبّت الرصيد السابق» يحفظ تعديلك. محفظة معاذ: تبدأ من ديسمبر برصيد تكتبه أنت، والقديم في الأرشيف'], ['465', 'الأرباح: «المبلغ المتبقي» صار بعد خصم المصاريف ومعه المرحّل، نفس رقم شاشة التسليم'], ['464', 'مصاريف أخرى: مصروفات المنزل تطلع من قائمة المحل وتبقى في قسمها بس'], ['463', 'تسليم الأرباح: زر «راجع قبل ما تحوّل» يوريك كل رقم من وين جا، وباقي الشهر ما يترحّل إلا بطلبك، ودفعة نص الشهر ما توقف المصاريف'], ['462', 'نسختي التجريبية: تجرب كل شي كأنك العامل أو المدير، وتتراجع، وما يلمس الشغل الحقيقي. ومعها شرح خطوة خطوة'], ['461', 'تنبيهات النظافة للعمال بس. المدير يشوفها في جدول النظافة متى ما دخل عليه'], ['460', 'شاشة حركة البضاعة مرتبة: بحث فوق، وأربعة أزرار بعددها. «بيخلص قريب» و«يحتاج طلب» صاروا قائمة وحدة. ورمضان له شاشة لحاله في الأقسام. قرب الانتهاء: تحدد أصناف وتعطي كل مجموعة أمر وترسلها للعمال. و«شاشة العامل» في قسم التقنية تشوف فيها كل فرع. وتاريخ الانتهاء صار إجباري في فاتورة الفرع كمان'],
+var SD_CHG = [['468', 'التحويل المخزني: عدة أصناف وحفظة وحدة'], ['467', 'الحفظ أسرع. المورد اللي ما له ضريبة ما تنحسب له. خطة الديون: الضريبة والربح كلها ربح'], ['466', 'الصندوق: زر «ثبّت الرصيد السابق» يحفظ تعديلك. محفظة معاذ: تبدأ من ديسمبر برصيد تكتبه أنت، والقديم في الأرشيف'], ['465', 'الأرباح: «المبلغ المتبقي» صار بعد خصم المصاريف ومعه المرحّل، نفس رقم شاشة التسليم'], ['464', 'مصاريف أخرى: مصروفات المنزل تطلع من قائمة المحل وتبقى في قسمها بس'], ['463', 'تسليم الأرباح: زر «راجع قبل ما تحوّل» يوريك كل رقم من وين جا، وباقي الشهر ما يترحّل إلا بطلبك، ودفعة نص الشهر ما توقف المصاريف'], ['462', 'نسختي التجريبية: تجرب كل شي كأنك العامل أو المدير، وتتراجع، وما يلمس الشغل الحقيقي. ومعها شرح خطوة خطوة'], ['461', 'تنبيهات النظافة للعمال بس. المدير يشوفها في جدول النظافة متى ما دخل عليه'], ['460', 'شاشة حركة البضاعة مرتبة: بحث فوق، وأربعة أزرار بعددها. «بيخلص قريب» و«يحتاج طلب» صاروا قائمة وحدة. ورمضان له شاشة لحاله في الأقسام. قرب الانتهاء: تحدد أصناف وتعطي كل مجموعة أمر وترسلها للعمال. و«شاشة العامل» في قسم التقنية تشوف فيها كل فرع. وتاريخ الانتهاء صار إجباري في فاتورة الفرع كمان'],
   ['458', 'الأصناف اللي قربت تنتهي: كل فرع لحاله، وترسلها لعماله تنبيه بمدة تحددها، أو واتساب. رف المرتجع في الصفا من الاستلام لين تسليم المندوب. والصنف اللي له أكثر من تاريخ كل دفعة بعددها'],
   ['457', 'السداد يقفل المصروف اللي ضغطت عليه بالضبط، ومصروف الموية عليه علامة واضحة'],
   ['456', 'الدخول بالرقم السري والبصمة أسرع، وفاتورة الأدوات الاستهلاكية تتسجل بكل أصنافها مرة وحدة ومن الصورة'],
@@ -19027,6 +19032,18 @@ function cvCalcNow() {
   var it = IM[$('cvItem').value];
   return convCalc({ cartons: $('cvCartons').value, units: $('cvPer').value, cartonCost: $('cvCartonCost').value !== '' ? $('cvCartonCost').value : (it ? it.cost : 0), packPrice: $('cvPackPrice').value, salePrice: $('cvSale').value });
 }
+/* 468: قائمة الأصناف قبل الحفظ */
+var CVQ = [], CVNC = '', CVBZ = 0;
+function cvClr() { ['cvCartons', 'cvPer', 'cvSale'].forEach(function (k) { $(k).value = ''; }); delete $('cvPackPrice').dataset.for; delete $('cvPackPrice').dataset.touched; delete $('cvSale').dataset.touched; }
+function cvQDraw() { if (!$('cvMore')) return; $('cvMore').textContent = '➕ ' + t('cvMoreB'); $('cvQL').innerHTML = CVQ.map(function (x, i) { return '<div class="outchip" style="margin:0 0 8px">' + (i + 1) + '. <b><bdi>' + esc(iname(x.outItem)) + '</bdi></b> × ' + num(x.units) + ' <small>(' + num(x.cartons) + ' × ' + esc(iname(x.item)) + ')</small> <button type="button" class="ghost sm" onclick="cvQDel(' + i + ')">✕</button></div>'; }).join(''); $('cvSave').textContent = CVQ.length ? t('cvAll', CVQ.length + (Number($('cvCartons').value) > 0 ? 1 : 0)) : t('cvSave'); }
+function cvQDel(i) { if (CVBZ) return; CVQ.splice(i, 1); CVNC = ''; renderConvert(); }
+/* يرجع التحويل المكتوب في الخانات، أو فاضي لو فيه نقص (ويوضح السبب) */
+function cvRead() { var it = IM[$('cvItem').value], loc = $('cvLoc').value, cartons = Number($('cvCartons').value), units = Number($('cvPer').value), bad = function (m) { toast('⚠️ ' + m, true); return null; };
+  if (!it) return bad(t('e_item')); if (!(cartons > 0) || !(units > 0)) return bad(t('e_qty')); if (!CVOUT || !IM[CVOUT]) { $('cvOutQ').focus(); return bad(t('e_outreq')); }
+  var qc = 0, qp = 0, pkv = $('cvPack').value; CVQ.forEach(function (x) { if (x.loc !== loc) return; if (x.item === it.code) qc += x.cartons; if (x.outItem === it.code) qc -= x.units; if (x.pack && x.pack === pkv) qp += x.units; });
+  var hv = Math.round((qtyAt(it.code, loc) - qc) * 1000) / 1000; if (cartons > hv) return bad(t('e_noqty', num(hv), ln(loc)));
+  if (!pkv) { $('cvPack').focus(); return bad(t('e_cvpack')); } var pbl = pkv === '__np' ? null : (DB.packLoc || {})[pkv], ph = pbl ? (pbl[loc] || 0) - qp : 0; if (pbl && units > ph) return bad(t('e_nopack', num(ph), v(pkv)));
+  return { item: it.code, loc: loc, cartons: cartons, units: units, cartonCost: Number($('cvCartonCost').value) || 0, pack: pkv === '__np' ? '' : pkv, np: pkv === '__np' ? 1 : 0, packPrice: $('cvPackPrice').value, salePrice: Number($('cvSale').value || $('cvSale').placeholder) || 0, outItem: CVOUT }; }
 /* الصنف الناتج: بحث كتابي في كل الأصناف (إجباري) — لا تظهر قائمة قبل الكتابة */
 var CVOUT = '';
 function cvTotQty(code) { var q = 0; DB.stock.forEach(function (s) { if (s.item === code) q += Number(s.qty) || 0; }); return q; }
@@ -19075,7 +19092,7 @@ function renderConvert() {
   $('cvHist').innerHTML = cvEditForm() + (H.length ? '<div class="tbl"><table><thead><tr><th>#</th><th>' + esc(t('date')) + '</th><th>' + esc(t('cvItem')) + '</th><th>' + esc(t('cvUnits')) + '</th><th>' + esc(t('cvUnitCost')) + '</th><th>' + esc(t('cvSale')) + '</th><th>' + esc(t('cvProfit')) + '</th><th>' + esc(t('worker')) + '</th></tr></thead><tbody>' + H.map(function (x) {
     return '<tr' + (CV_EDIT === x.id ? ' class="hl"' : '') + '><td>' + esc(x.id) + (x.edited ? '<small class="sub2"><span class="st warn">' + esc(t('ivEditedTag')) + '</span></small>' : '') + (cvE ? '<div style="margin-top:6px"><button class="btn sm" onclick="cvEdit(' + q(x.id) + ')">✏️ ' + esc(t('ivEditBtn')) + '</button></div>' : '') + '</td><td>' + esc(shortDate(x.date)) + '<small class="sub2">' + esc(ln(x.loc)) + '</small></td><td class="wrap">' + ihtml(String(x.srcItem), x.srcName) + '<small class="sub2">' + num(x.cartons) + ' × ' + num(x.per) + '</small></td><td class="wrap"><b>' + num(x.units) + '</b> × ' + ihtml(String(x.outItem), x.outName) + '</td><td class="n">' + num(x.unitCost) + '</td><td class="n">' + (Number(x.salePrice) ? num(x.salePrice) : '—') + '</td><td class="n ' + (Number(x.profit) >= 0 ? 'pos' : 'neg') + '">' + (Number(x.salePrice) ? money(x.profit) : '—') + '</td><td><bdi>' + esc(nmT(x.worker)) + '</bdi></td></tr>';
   }).join('') + '</tbody></table></div>' : '<p class="empty">' + esc(t('noData')) + '</p>');
-  cvEditPackSync();
+  cvEditPackSync(); cvQDraw();
 }
 
 var CV_EDIT = '';
@@ -19599,18 +19616,11 @@ function bind() {
     if (!(p.cartons > 0) || !(p.per > 0)) return toast('⚠️ ' + t('e_qty'), true);
     run('addPurchase', [p], isMgr() ? t('puSaved', num(p.cartons * p.per) + ' ' + v(p.pack)) : t('puSavedPend'), function () { $('puQty').value = ''; $('puNote').value = ''; if (!$('puPer').readOnly && $('puPerW').hidden !== true) $('puPer').value = ''; $('puPrice').value = ''; $('puTotal').textContent = ''; $('puGrand').textContent = money2(0); if ($('puPack').value === '__new') { $('puNewName').value = ''; renderPurch(); $('puPack').value = p.pack; renderPurch(); } puTotal(); });
   };
-  $('cvSave').onclick = function () {
-    var it = IM[$('cvItem').value], loc = $('cvLoc').value, cartons = Number($('cvCartons').value), units = Number($('cvPer').value);
-    if (!it) return toast('⚠️ ' + t('e_item'), true);
-    if (!(cartons > 0) || !(units > 0)) return toast('⚠️ ' + t('e_qty'), true);
-    if (!CVOUT || !IM[CVOUT]) { toast('⚠️ ' + t('e_outreq'), true); $('cvOutQ').focus(); return; }
-    if (cartons > qtyAt(it.code, loc)) return toast('⚠️ ' + t('e_noqty', num(qtyAt(it.code, loc)), ln(loc)), true);
-    var pkv = $('cvPack').value; if (!pkv) { $('cvPack').focus(); return toast('⚠️ ' + t('e_cvpack'), true); } var pbl = pkv === '__np' ? null : (DB.packLoc || {})[pkv]; if (pbl && units > (pbl[loc] || 0)) return toast('⚠️ ' + t('e_nopack', num(pbl[loc] || 0), v(pkv)), true);
-    var sale = $('cvSale').value || $('cvSale').placeholder;
-    api('convertStock', { item: it.code, loc: loc, cartons: cartons, units: units, cartonCost: Number($('cvCartonCost').value) || 0, pack: pkv === '__np' ? '' : pkv, np: pkv === '__np' ? 1 : 0, packPrice: $('cvPackPrice').value, salePrice: Number(sale) || 0, outItem: CVOUT }).then(function (d) {
-      setDB(d); afterData(); toast(t('cvDone', d.lastConversion || '', num(units)));
-      ['cvCartons', 'cvPer', 'cvSale'].forEach(function (k) { $(k).value = ''; }); delete $('cvPackPrice').dataset.for; delete $('cvPackPrice').dataset.touched; delete $('cvSale').dataset.touched; renderConvert();
-    }).catch(function (e) { if (isAuthErr(e)) return showLogin(); toast('⚠️ ' + tErr(e), true); });
+  $('cvMore').onclick = function () { if (CVBZ) return; if (CVQ.length >= 40) return toast('⚠️ 40', true); var x = cvRead(); if (!x) return; CVQ.push(x); CVNC = ''; cvClr(); CVOUT = ''; renderConvert(); $('cvFilter').value = ''; $('cvFilter').focus(); };
+  $('cvSave').onclick = function () { if (CVBZ) return; var L = CVQ.slice(); if (!L.length || Number($('cvCartons').value) > 0 || Number($('cvPer').value) > 0) { var x = cvRead(); if (!x) return; L.push(x); }
+    var sg = JSON.stringify(L); if (!CVNC || CVNC.split('|')[1] !== sg) CVNC = rndHex(12) + '|' + sg; CVBZ = 1; $('cvSave').disabled = true; var u = L.reduce(function (a, x) { return a + x.units; }, 0);
+    api('convMany', L, CVNC.split('|')[0]).then(function (d) { CVQ = []; CVNC = ''; setDB(d); afterData(); toast(t('cvDone', d.lastConversion || '', num(u))); cvClr(); renderConvert(); })
+      .catch(function (e) { if (isAuthErr(e)) return showLogin(); toast('⚠️ ' + tErr(e), true); }).then(function () { CVBZ = 0; $('cvSave').disabled = false; });
   };
   document.querySelectorAll('#opType button').forEach(function (b) { b.onclick = function () { OPT = b.dataset.o; renderOps(); }; });
   $('opsExpBtn').onclick = function () { show('expenses'); };
