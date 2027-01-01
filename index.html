@@ -1322,6 +1322,9 @@ html[data-ui="v2"] #clKpis .kpi.warn{background:#F6EAD0!important}
 html[data-ui="v2"] #ivMode{display:flex;background:var(--surface);border-radius:14px;padding:3px;gap:0;margin-bottom:10px}
 html[data-ui="v2"] #ivMode[hidden],html[data-skin] #ivMode[hidden]{display:none!important}
 html.wkr .xlexp{display:none!important}
+.ntP{display:flex;gap:14px;align-items:flex-start;margin:0 0 14px;padding:16px;border-radius:18px;background:#FFF6DF;border:2px solid #E9BE5A;color:#3b2c08}.ntP svg{flex:none}.ntP>div{min-width:0;flex:1}.ntPt{display:block;font-size:21px;color:#0e4a36}.ntTx{font-size:17px;font-weight:600;margin:4px 0}.ntPk{font-size:14.5px;margin:2px 0 6px}.ntP small{color:#7a6530}
+.mfq{width:100%;margin:4px 0 12px}.mfn{margin:0 0 8px}.mfh{display:flex;align-items:center;gap:8px;margin:6px 2px 10px;font-size:17px}.mfh small,.mfm small{background:#e4efe9;color:#0e4a36;border-radius:999px;padding:1px 10px;font-size:14px;font-weight:700}.mfp{margin-top:20px;font-size:15px}
+.mfm{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;margin:0 0 8px;padding:10px 14px;border:1px solid var(--line,#d8ddda);border-radius:14px;background:#fff;color:inherit;text-align:start;font-size:16px}.mfm i{margin-inline-start:auto;font-style:normal;color:#5b6964;font-size:13px}.mfm.on{background:#edf5f1;border-color:#9cc7b1}.mfb{margin-bottom:14px}
 .cppv{border:1px solid var(--line,#E4DACA);border-radius:14px;padding:10px;margin-bottom:12px}.cppv img{display:block;width:100%;max-height:38vh;object-fit:cover;border-radius:10px;margin:8px 0}.cppv p{margin:0;font-weight:700;color:#b3402f}
 .exq .exbr{color:var(--palm,#0e4a36)!important;font-weight:700!important}
 html[data-ui="v2"] #ivMode button{flex:1;background:none;border:0;border-radius:11px;padding:8px;font-weight:700;color:var(--muted)}
@@ -5549,6 +5552,13 @@ bcvT: ['جرد يحتاج تدقيقك', 'گنتی آپ کی جانچ کی من�
   cvMargin: ['نسبة الربح', 'منافع کی شرح', 'लाभ दर', 'লাভের হার'],
   cvOut: ['سيُضاف للمخزون: {0} × «{1}» (كود {2})', 'اسٹاک میں شامل: {0} × «{1}» (کوڈ {2})', 'स्टॉक में जुड़ेगा: {0} × «{1}» (कोड {2})', 'স্টকে যোগ হবে: {0} × «{1}» (কোড {2})'],
   cvFormula: ['تكلفة العبوة = (سعر الكرتون × عدد الكراتين + سعر العبوة الفارغة × عدد العبوات) ÷ عدد العبوات', 'فی یونٹ لاگت = (کارٹن قیمت × تعداد + خالی پیکٹ × تعداد) ÷ یونٹ', 'प्रति इकाई लागत = (कार्टन × संख्या + खाली पैकेट × संख्या) ÷ इकाइयाँ', 'প্রতি একক খরচ = (কার্টন × সংখ্যা + খালি প্যাকেট × সংখ্যা) ÷ একক'],
+  mfQ: ['ابحث في كل الشهور: صنف، فرع، رقم', 'سب مہینوں میں تلاش: آئٹم، برانچ، نمبر', 'सभी महीनों में खोजें: आइटम, ब्रांच, नंबर', 'সব মাসে খুঁজুন: পণ্য, শাখা, নম্বর'],
+  mfR: ['{0} نتيجة', '{0} نتائج', '{0} परिणाम', '{0} ফলাফল'],
+  mfE: ['ما فيه شي هذا الشهر للحين', 'اس مہینے ابھی کچھ نہیں', 'इस महीने अभी कुछ नहीं', 'এই মাসে এখনো কিছু নেই'],
+  mfP: ['الشهور السابقة', 'پچھلے مہینے', 'पिछले महीने', 'আগের মাসগুলো'],
+  ntBr: ['أحسنت يا {0}!', 'شاباش {0}!', 'शाबाश {0}!', 'শাবাশ {0}!'],
+  ntBrD: ['شغلك ممتاز', 'آپ کا کام زبردست ہے', 'आपका काम शानदार है', 'আপনার কাজ চমৎকার'],
+  ntBrK: ['على:', 'کام:', 'काम:', 'কাজ:'],
   cvMoreB: ['صنف ثاني', 'دوسرا آئٹم', 'दूसरा आइटम', 'আরেকটি পণ্য'],
   cvAll: ['حفظ الكل ({0})', 'سب محفوظ کریں ({0})', 'सब सहेजें ({0})', 'সব সংরক্ষণ ({0})'],
   cvSave: ['تنفيذ التحويل', 'تبدیلی کریں', 'रूपांतरण करें', 'রূপান্তর করুন'],
@@ -5765,7 +5775,7 @@ var API_URL = (typeof window !== 'undefined' && window.TAMR_API_URL) ? String(wi
 if (!/^https?:/.test(API_URL) && typeof localStorage !== 'undefined' && typeof location !== 'undefined' && location.protocol === 'https:') { try { API_URL = localStorage.getItem('tamr-api') || API_URL; } catch (e) { } }
 if (/^https?:/.test(API_URL)) { try { localStorage.setItem('tamr-api', API_URL); } catch (e) { } }
 /* رقم تطوير النظام — يزيد مع كل تحديث يُرسل */
-var CV_Q = {}; var APP_BUILD = 469, APP_DATE = '2026-12-26';
+var CV_Q = {}; var APP_BUILD = 470, APP_DATE = '2027-01-01';
 var LAB = typeof window !== 'undefined' && window.__PV && window.__PV.lab ? window.__PV : null;
 var MODE = LAB ? 'demo' : typeof window !== 'undefined' && window.__PV ? 'pv' : (typeof location !== 'undefined' && /[?&]demo=1\b/.test(location.search || '')) ? 'demo' : (typeof google !== 'undefined' && google.script && google.script.run) ? 'live' : (API_URL && /^https?:/.test(API_URL) ? 'api' : 'demo');
 var SKIN = document.documentElement.hasAttribute('data-skin');
@@ -11626,7 +11636,7 @@ var I={"home": "<path d=\"M4 10.5 12 4l8 6.500V20h-5.500v-5.500h-5V20H4z\"/>", "
 var M={'🔊':'spk','🔮':'rep2','🛡️':'lock','🛡':'lock','📷':'cam','📸':'cam','✏️':'pen','📝':'pen','✍️':'pen','🗑️':'trash','➕':'plus','🔎':'srch','🔍':'srch','📄':'doc','📋':'doc','🧾':'rcp','📑':'doc','📜':'doc','📎':'clip','🖨️':'print','⬇️':'down','📥':'down','📤':'up','⚙️':'set','🔧':'set','🛠️':'set','📦':'box','🛒':'box','🏪':'br','🏬':'br','🏭':'wh','🚚':'truck','🔁':'rep','🔄':'rep','🔀':'rep','💵':'cash','💰':'cash','💸':'cash','💳':'card','🏦':'bank','🏛️':'bank','👤':'usr','👷':'usr','👥':'ppl','🤝':'ppl','🧑‍💼':'id','🪪':'id','📅':'cal','🗓️':'cal','⏰':'clk','🕘':'clk','⏳':'clk','🔑':'lock','🔒':'lock','🔐':'lock','💬':'chat','📣':'chat','🧹':'brm','📊':'rep2','📈':'rep2','📉':'rep2','📁':'fold','📂':'fold','🗂️':'fold','🗄️':'fold','🔗':'clip','✅':'ok','✔':'ok','✓':'ok','☑️':'ok','💾':'','🎤':'mic','👁️':'eye','ℹ️':'info','⚠️':'warn','🏆':'cup','🎲':'rep','📍':'pin','🏠':'home','🟢':'wa'};
 var svg=function(k){return'<svg class="xi" data-k="'+k+'" viewBox="0 0 24 24" aria-hidden="true">'+(I[k]||'')+'</svg>'};
 var RX=/(?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*)|[\u2713\u2714]/gu;
-function txt(n){var v=n.nodeValue;if(!v||!RX.test(v)){RX.lastIndex=0;return}RX.lastIndex=0;var p=n.parentElement;if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName)||p.closest('#skTick,.sdmsg,.waB'))return;
+function txt(n){var v=n.nodeValue;if(!v||!RX.test(v)){RX.lastIndex=0;return}RX.lastIndex=0;var p=n.parentElement;if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName)||p.closest('#skTick,.sdmsg,.waB,.ntTx'))return;
 if(p.tagName==='OPTION'){if(p.hasAttribute('value'))n.nodeValue=v.replace(RX,'').replace(/^\s+/,'');return}
 var e=v.match(RX),only=!v.replace(RX,'').trim(),btn=p.closest('button,a,summary,h2,h3,label,.lbl');
 var k=M[e[0]]!==undefined?M[e[0]]:M[e[0].replace('\uFE0F','')];
@@ -11929,7 +11939,7 @@ function renderHome() {
   var staffDay = !mgr && !/مشرف/.test(String(ME.role || '')); // الموظف يكتفي بمربع «إنجازي اليوم»
   document.body.classList.toggle('staffUI', staffDay && !ME.readonly);
   var M = maintInfo(), h = staffDay && !ME.readonly ? '' : '<div class="hello"><div><h2>' + esc(t('hello', nmT(ME.name))) + '</h2><span class="muted">' + esc(v(ME.role)) + '</span></div><button class="btn hrefresh" type="button" onclick="homeRefresh(this)">🔄 ' + esc(t('homeRefresh')) + '</button></div>';
-  var SKW = staffDay && skWk(); h += SKW ? '<div id="oqH">' + oqBox() + '</div>' + hoCards(1) + bcVCard() + skWHome() + '<div id="exHm">' + exHome() + '</div>' + exCard() + exNCard() + hoBtn() : attMeCard(staffDay) + '<div id="oqH">' + oqBox() + '</div>' + (staffDay ? hoCards() + bcVCard() + exCard() + exNCard() + hoBtn() : '');
+  try { h += ntPraise(); } catch (eNp) { } var SKW = staffDay && skWk(); h += SKW ? '<div id="oqH">' + oqBox() + '</div>' + hoCards(1) + bcVCard() + skWHome() + '<div id="exHm">' + exHome() + '</div>' + exCard() + exNCard() + hoBtn() : attMeCard(staffDay) + '<div id="oqH">' + oqBox() + '</div>' + (staffDay ? hoCards() + bcVCard() + exCard() + exNCard() + hoBtn() : '');
   if ((DB.myAtt || []).some(function (a) { return a.fq; })) h += '<button type="button" class="banner warn" onclick="foLate()">🕘 ' + esc(t('foT', dayName(DB.myAtt.filter(function (a) { return a.fq; }).pop().date))) + ' — ' + esc(t('foQ')) + '</button>';
   try { h += runHome(); } catch (eRN) { }
   if (mgr && !ME.readonly && ME.name === walWho(DB)) { try { h += walTile(); } catch (eW) { } }
@@ -13194,7 +13204,7 @@ function bfSave() {
 }
 /* ===================== 🔄 نقل بضاعة بين الفروع (مبلغ فقط) ===================== */
 var BT = { id: null, doc: null, month: '', lines: [] };
-function btLocOpts(sel) { return '<option value="">' + esc(t('chooseLoc')) + '</option>' + DB.locations.filter(function (l) { return l.active !== 'محذوف'; }).map(function (l) { return '<option value="' + esc(l.code) + '"' + (l.code === sel ? ' selected' : '') + '>' + esc(ln(l.code)) + '</option>'; }).join(''); }
+function btLocOpts(sel, not) { return '<option value="">' + esc(t('chooseLoc')) + '</option>' + DB.locations.filter(function (l) { return l.active !== 'محذوف' && l.code !== not; }).map(function (l) { return '<option value="' + esc(l.code) + '"' + (l.code === sel ? ' selected' : '') + '>' + esc(ln(l.code)) + '</option>'; }).join(''); }
 function btKeep() { return { from: ($('btFrom') || {}).value || '', to: ($('btTo') || {}).value || '', date: ($('btDate') || {}).value || todayS(), amt: ($('btAmt') || {}).value || '', note: ($('btNote') || {}).value || '' }; }
 /* 🔄 النقل بين الفروع بالأصناف: الأسطر (الكمية بوحدة الصنف الأساسية) */
 var TRQ_WLAST = 'act';
@@ -13220,8 +13230,8 @@ function btRender(kv) {
   var frOpts = mg0 || myL.length < 1 || BT.id ? btLocOpts(frV) : '<option value="">' + esc(t('chooseLoc')) + '</option>' + myL.filter(function (c) { return LM[c]; }).map(function (c) { return '<option value="' + esc(c) + '"' + (c === frV ? ' selected' : '') + '>' + esc(ln(c)) + '</option>'; }).join('');
   var hideF = mg0 && !BT.id && !BT_FORM && !(BT.lines && BT.lines.length);
   var h = '<div class="card"' + (hideF ? ' hidden' : '') + '><h2>' + (BT.resend ? '✏️ ' + esc(t('btResendT', BT.resend)) : '🔄 ' + esc(BT.id ? t('btEditT', BT.id) : t('segTrqB'))) + '</h2>' + (BT.resend ? (function () { var r0 = (DB.brTrans || []).find(function (x) { return x.id === BT.resend; }); return r0 && r0.retReason ? '<div class="banner warn" style="margin-bottom:10px">↩️ ' + esc(r0.retReason) + (r0.retBy ? ' — ' + esc(nmT(r0.retBy)) : '') + '</div>' : ''; })() : '') + '<div class="form">' +
-    '<label><span>' + esc(t('btFrom')) + '</span><select id="btFrom"' + (one ? ' disabled' : '') + '>' + frOpts + '</select></label>' +
-    '<label><span>' + esc(t('btTo')) + '</span><select id="btTo">' + btLocOpts(keep.to) + '</select></label>' +
+    '<label><span>' + esc(t('btFrom')) + '</span><select id="btFrom" onchange="var b=$(\'btTo\');b.innerHTML=btLocOpts(b.value,this.value)"' + (one ? ' disabled' : '') + '>' + frOpts + '</select></label>' +
+    '<label><span>' + esc(t('btTo')) + '</span><select id="btTo">' + btLocOpts(keep.to, one || keep.from) + '</select></label>' +
     '<label><span>' + esc(t('date')) + '</span><input id="btDate" type="date" value="' + esc(keep.date) + '"></label>' +
     (BT.id ? '<label><span>' + esc(t('btAmt')) + '</span><input id="btAmt" type="number" min="0" step="any" inputmode="decimal" value="' + esc(keep.amt) + '"></label>' : btLinesHTML() + (mg0 && !(BT.lines && BT.lines.length) ? '<label><span>' + esc(t('btAmtOnly')) + '</span><input id="btAmt" type="number" min="0" step="any" inputmode="decimal" value="' + esc(keep.amt) + '"></label>' : '')) +
     '<label class="wide"><span>' + esc(t('btNote')) + '</span><input id="btNote" data-tph="optionalPh" placeholder="' + esc(t('optionalPh')) + '" value="' + esc(keep.note) + '"></label>' +
@@ -13264,7 +13274,7 @@ function btReset() { BT.rt = null; BT.id = null; BT.resend = null; BT.doc = null
 function btEdit(id) {
   var k = (DB.brTrans || []).find(function (x) { return x.id === id; }); if (!k) return;
   BT.id = id; BT.doc = k.doc ? { url: k.doc, pdf: !!k.docPdf, existing: true } : null; btRender();
-  $('btFrom').value = k.from; $('btTo').value = k.to; $('btDate').value = k.date; $('btAmt').value = k.amount; $('btNote').value = k.note || ''; $('btWrap').scrollIntoView({ block: 'start' });
+  $('btFrom').value = k.from; $('btTo').innerHTML = btLocOpts(k.to, k.from); $('btTo').value = k.to; $('btDate').value = k.date; $('btAmt').value = k.amount; $('btNote').value = k.note || ''; $('btWrap').scrollIntoView({ block: 'start' });
 }
 function btSave() {
   var LL = BT.id ? [] : (BT.lines || []).filter(function (l) { return Number(l.qty) > 0; });
@@ -15272,11 +15282,11 @@ function goTo(g) {
   if (k === 'iv' && allowed('invoices')) { show('invoices'); try { $('ivfPeriod').value = 'all'; renderInvoices(); } catch (e) { } goFind(id); return; }
   if (k === 'convert' && allowed('convert')) { if (isMgr() || can('bconvRev')) { CVTAB = 'b'; BCF.st = ''; BCF.br = ''; BCF.k = ''; } show('convert'); goFind(id); return; }
   if (k === 'rsh') { show('home'); rshOpen(id === 'exp' ? 'exp' : 'on'); return; }
-  if (k === 'dmg') { if (isMgr() && !ME.readonly) { DMGT = ''; goMove('تالف'); goFind(id); } else show('home'); return; }
+  if (k === 'dmg') { MFID = id; if (isMgr() && !ME.readonly) { DMGT = ''; goMove('تالف'); goFind(id); } else show('home'); return; }
   if (k === 'att' && allowed('att')) { ATAB = 'today'; show('att'); return; }
   if (k === 'guard' && allowed('acct')) { AC.tab = 'guard'; show('acct'); return; }
   if (k === 'users' && allowed('links')) { show('links'); LTAB = 'dev'; renderLinks(); return; }
-  if (k === 'trq' && allowed('trq')) { var r = (DB.trq || []).find(function (x) { return x.id === id; }), act = r && trqMine().indexOf(r) > -1; show('trq'); TRQ_TAB = act ? 'act' : trqSimple() ? 'mine' : (r && (r.status === 'مستلم' || r.status === 'ملغى') ? 'hist' : 'open'); TRQ_OPEN = act ? id : ''; TRQ_SHORT = false; renderTrq(); var c = act ? null : document.querySelector('[data-trq="' + id + '"]'); if (c) c.scrollIntoView({ block: 'center' }); return; }
+  if (k === 'trq' && allowed('trq')) { var r = (DB.trq || []).find(function (x) { return x.id === id; }), act = r && trqMine().indexOf(r) > -1; show('trq'); MFID = act ? '' : id; TRQ_TAB = act ? 'act' : trqSimple() ? 'mine' : (r && (r.status === 'مستلم' || r.status === 'ملغى') ? 'hist' : 'open'); TRQ_OPEN = act ? id : ''; TRQ_SHORT = false; renderTrq(); var c = act ? null : document.querySelector('[data-trq="' + id + '"]'); if (c) c.scrollIntoView({ block: 'center' }); return; }
   if (k === 'bt' && allowed('trq')) { show('trq'); TRQ_TAB = 'bt'; renderTrq(); goFind(id); return; }
   if (k === 'prq' && allowed('trq')) { show('trq'); TRQ_TAB = 'prq'; PRQ_ST = 'open'; renderTrq(); return; }
   if (k === 'wa') { waAnsOpen(id); return; }
@@ -15719,11 +15729,11 @@ function dmgReqRender() {
   if (!A.length) { bx.innerHTML = ''; return; }
   var cnt = function (s0) { return A.filter(function (r) { return r.status === s0; }).length; }, L = A.filter(function (r) { return !DMGT || r.status === DMGT; });
   var h = '<div class="card"><h2>🗑️ ' + esc(t(mg ? 'apDmg' : 'dmgMineT')) + '</h2>' + (mg ? hlp(t('dmgBrHint')) : '') + '<div class="tqchips">' + [['بانتظار الاعتماد', '⏳ ' + t('dmgSt0')], ['معتمد', '✅ ' + t('dmgSt1')], ['مرفوض', '❌ ' + t('dmgSt2')], ['', '📋 ' + t('trqCatAll')]].map(function (x) { return '<button type="button" class="' + (DMGT === x[0] ? 'on' : '') + '" onclick="DMGT=' + esc(JSON.stringify(x[0])) + ';dmgReqRender()">' + esc(x[1]) + ' <small>' + (x[0] ? cnt(x[0]) : A.length) + '</small></button>'; }).join('') + '</div>';
-  h += L.length ? '<div class="dmglist">' + L.slice(0, 200).map(function (r) {
+  h += L.length ? monFold('dmg', L, function (r) { return r.status === 'بانتظار الاعتماد' ? '' : r.created; }, function (L) { return '<div class="dmglist">' + L.map(function (r) {
     var st = r.status === 'معتمد' ? '<span class="st ok">✅ ' + esc(t('dmgSt1')) + (mg ? ' — ' + money(r.value) : '') + '</span>' : r.status === 'مرفوض' ? '<span class="st bad">❌ ' + esc(t('dmgSt2')) + '</span><small class="sub2">' + esc(r.rejReason) + '</small>' : '<span class="st warn">⏳ ' + esc(t('dmgSt0')) + '</span>';
     return '<div class="dmgrow"><div class="dmgph2">' + (r.photos || []).map(function (u) { return '<img src="' + esc(photoSrc(u)) + '" alt="" loading="lazy" onclick="showPhoto(' + esc(q(u)) + ')">'; }).join('') + '</div><div class="dmginfo"><b>' + esc(r.id) + ' — ' + esc(ln(r.loc)) + '</b><span>' + esc(dmgLinesT(r)) + '</span><small class="sub2">' + esc(t('dmgR_' + Math.max(0, DMGR.indexOf(r.reason)))) + ' · <bdi>' + esc(nmT(r.by)) + '</bdi> · ' + esc(shortDate(r.created)) + ' ' + esc(attH12(String(r.created).slice(11, 16))) + (r.note ? ' · 📝 ' + esc(r.note) : '') + (r.posted ? ' · 📌 ' + esc(t('pstYes')) : '') + '</small>' + st + '</div>' +
       (mg && r.status === 'بانتظار الاعتماد' ? '<div class="ivact"><button class="primary sm" type="button" onclick="dmgApprove(' + esc(q(r.id)) + ')">✅ ' + esc(t('dmgSeen')) + '</button><button class="ghost sm" type="button" onclick="dmgReject(' + esc(q(r.id)) + ')">❌ ' + esc(t('dmgReject')) + '</button></div>' : mg && r.status === 'معتمد' ? '<div class="ivact"><button class="ghost sm" type="button" title="' + esc(t('dmgValEdit')) + '" onclick="dmgApprove(' + esc(q(r.id)) + ',true)">✏️</button></div>' : '') + '</div>';
-  }).join('') + '</div>' : '<p class="empty">' + esc(t('noData')) + '</p>';
+  }).join('') + '</div>'; }) : '<p class="empty">' + esc(t('noData')) + '</p>';
   bx.innerHTML = (mg ? dmgSum() : '') + h + '</div>';
 }
 function dmgApprove(id, edit) {
@@ -17200,7 +17210,7 @@ function sdLiteDone(id) { ask({ title: '✅ ' + t('sdSt_done'), html: '<textarea
 function sdLiteNote(id) { ask({ title: '💬', html: '<textarea id="sdLn" rows="3" style="width:100%"></textarea>', ok: t('sdSend'), collect: function () { var n0 = $('sdLn').value.trim(); return n0 ? { n: n0 } : t('sdReplyPh'); } }).then(function (r) { if (r && r.v) run('sanadOp', ['note', { id: id, note: r.v.n }], '✅', renderSanad); }); }
 function sdLitePhoto(f) { if (!f) return; var fr = new FileReader(); fr.onload = function (e) { var img = new Image(); img.onload = function () { var sc = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); SDL.media.push({ mime: 'image/jpeg', b64: c.toDataURL('image/jpeg', 0.85).split(',')[1] }); renderSanad(); }; img.src = e.target.result; }; fr.readAsDataURL(f); }
 function sdLiteUp() { var tx = $('sdUx').value.trim(); if (!tx) return toast('⚠️ ' + t('sdUpText'), true); var md = SDL.media.slice(); run('sanadUp', [{ kind: SDL.kind, title: $('sdUt').value.trim(), text: tx, media: md }], '📨 ' + t('sdUpSent'), function () { SDL.media = []; renderSanad(); }); }
-var SD_CHG = [['469', 'صورة النظافة إجبارية. العامل يشوف فرعه وعملياته هو بس، وبدون تنزيل. الصنف اللي رصيده صفر ما ينطلب له تاريخ'], ['468', 'التحويل المخزني: عدة أصناف وحفظة وحدة'], ['467', 'الحفظ أسرع. المورد اللي ما له ضريبة ما تنحسب له. خطة الديون: الضريبة والربح كلها ربح'], ['466', 'الصندوق: زر «ثبّت الرصيد السابق» يحفظ تعديلك. محفظة معاذ: تبدأ من ديسمبر برصيد تكتبه أنت، والقديم في الأرشيف'], ['465', 'الأرباح: «المبلغ المتبقي» صار بعد خصم المصاريف ومعه المرحّل، نفس رقم شاشة التسليم'], ['464', 'مصاريف أخرى: مصروفات المنزل تطلع من قائمة المحل وتبقى في قسمها بس'], ['463', 'تسليم الأرباح: زر «راجع قبل ما تحوّل» يوريك كل رقم من وين جا، وباقي الشهر ما يترحّل إلا بطلبك، ودفعة نص الشهر ما توقف المصاريف'], ['462', 'نسختي التجريبية: تجرب كل شي كأنك العامل أو المدير، وتتراجع، وما يلمس الشغل الحقيقي. ومعها شرح خطوة خطوة'], ['461', 'تنبيهات النظافة للعمال بس. المدير يشوفها في جدول النظافة متى ما دخل عليه'], ['460', 'شاشة حركة البضاعة مرتبة: بحث فوق، وأربعة أزرار بعددها. «بيخلص قريب» و«يحتاج طلب» صاروا قائمة وحدة. ورمضان له شاشة لحاله في الأقسام. قرب الانتهاء: تحدد أصناف وتعطي كل مجموعة أمر وترسلها للعمال. و«شاشة العامل» في قسم التقنية تشوف فيها كل فرع. وتاريخ الانتهاء صار إجباري في فاتورة الفرع كمان'],
+var SD_CHG = [['470', 'القوائم المنتهية: كل شهر قائمة جديدة، والشهور السابقة مطوية مع بحث'], ['469', 'صورة النظافة إجبارية. العامل يشوف فرعه وعملياته هو بس، وبدون تنزيل. الصنف اللي رصيده صفر ما ينطلب له تاريخ'], ['468', 'التحويل المخزني: عدة أصناف وحفظة وحدة'], ['467', 'الحفظ أسرع. المورد اللي ما له ضريبة ما تنحسب له. خطة الديون: الضريبة والربح كلها ربح'], ['466', 'الصندوق: زر «ثبّت الرصيد السابق» يحفظ تعديلك. محفظة معاذ: تبدأ من ديسمبر برصيد تكتبه أنت، والقديم في الأرشيف'], ['465', 'الأرباح: «المبلغ المتبقي» صار بعد خصم المصاريف ومعه المرحّل، نفس رقم شاشة التسليم'], ['464', 'مصاريف أخرى: مصروفات المنزل تطلع من قائمة المحل وتبقى في قسمها بس'], ['463', 'تسليم الأرباح: زر «راجع قبل ما تحوّل» يوريك كل رقم من وين جا، وباقي الشهر ما يترحّل إلا بطلبك، ودفعة نص الشهر ما توقف المصاريف'], ['462', 'نسختي التجريبية: تجرب كل شي كأنك العامل أو المدير، وتتراجع، وما يلمس الشغل الحقيقي. ومعها شرح خطوة خطوة'], ['461', 'تنبيهات النظافة للعمال بس. المدير يشوفها في جدول النظافة متى ما دخل عليه'], ['460', 'شاشة حركة البضاعة مرتبة: بحث فوق، وأربعة أزرار بعددها. «بيخلص قريب» و«يحتاج طلب» صاروا قائمة وحدة. ورمضان له شاشة لحاله في الأقسام. قرب الانتهاء: تحدد أصناف وتعطي كل مجموعة أمر وترسلها للعمال. و«شاشة العامل» في قسم التقنية تشوف فيها كل فرع. وتاريخ الانتهاء صار إجباري في فاتورة الفرع كمان'],
   ['458', 'الأصناف اللي قربت تنتهي: كل فرع لحاله، وترسلها لعماله تنبيه بمدة تحددها، أو واتساب. رف المرتجع في الصفا من الاستلام لين تسليم المندوب. والصنف اللي له أكثر من تاريخ كل دفعة بعددها'],
   ['457', 'السداد يقفل المصروف اللي ضغطت عليه بالضبط، ومصروف الموية عليه علامة واضحة'],
   ['456', 'الدخول بالرقم السري والبصمة أسرع، وفاتورة الأدوات الاستهلاكية تتسجل بكل أصنافها مرة وحدة ومن الصورة'],
@@ -17933,8 +17943,8 @@ function bcRevHTML() {
   return h + '</div>';
 }
 function bcMineHTML() {
-  var A = (DB.bconv || []).filter(function (r) { return r.by === ME.name; }).slice().reverse().slice(0, 30); if (!A.length) return '';
-  return '<div class="card"><h2>' + esc(t('bcMine')) + '</h2>' + A.map(function (r) { var c = bcCnt(r); return '<div class="bcmine"><b>' + esc(r.id) + '</b> · ' + esc(ln(r.loc)) + ' · ' + esc(shortDate(r.created)) + ' · ' + (c[0] ? '🔄 ' + c[0] + ' ' : '') + (c[1] ? '🍵 ' + c[1] + ' ' : '') + bcStH(r) + (r.rejReason ? '<small class="sub2">' + esc(r.rejReason) + '</small>' : '') + (r.status === 'مرفوض' && can('bconv') && !ME.readonly ? '<button class="btn sm" type="button" onclick="bcEdit(' + esc(q(r.id)) + ')">✏️ ' + esc(t('bcResend')) + '</button>' : '') + '</div>'; }).join('') + '</div>';
+  var A = (DB.bconv || []).filter(function (r) { return r.by === ME.name; }).slice().reverse(); if (!A.length) return '';
+  return '<div class="card"><h2>' + esc(t('bcMine')) + '</h2>' + monFold('bcm', A, function (r) { return r.status === 'مُدرج' || r.status === 'مرفوض' ? r.created : ''; }, function (A) { return A.map(function (r) { var c = bcCnt(r); return '<div class="bcmine"><b>' + esc(r.id) + '</b> · ' + esc(ln(r.loc)) + ' · ' + esc(shortDate(r.created)) + ' · ' + (c[0] ? '🔄 ' + c[0] + ' ' : '') + (c[1] ? '🍵 ' + c[1] + ' ' : '') + bcStH(r) + (r.rejReason ? '<small class="sub2">' + esc(r.rejReason) + '</small>' : '') + (r.status === 'مرفوض' && can('bconv') && !ME.readonly ? '<button class="btn sm" type="button" onclick="bcEdit(' + esc(q(r.id)) + ')">✏️ ' + esc(t('bcResend')) + '</button>' : '') + '</div>'; }).join(''); }) + '</div>';
 }
 function renderBconv() {
   var canR = can('bconv') && !ME.readonly, canV = can('bconvRev'), h = canV ? bcRevHTML() : '';
@@ -19101,10 +19111,10 @@ function renderConvert() {
       (cvTotQty(outCode) > 0 ? ci(t('cvAvgCost'), num(Math.round(convAvg(cvTotQty(outCode), exO.cost, k.units, k.unitCost) * 100) / 100) + ' ' + esc(t('sar'))) : '') +
       '</div><p>' + esc(t('cvFormula')) + '</p>' + (cvTotQty(outCode) > 0 ? '<p class="hint">' + esc(t('cvAvgNote', num(cvTotQty(outCode)), num(exO.cost))) + '</p>' : '') + '<div class="out">➕ ' + esc(t('cvOutAdd', num(k.units), exO.name, outCode, num(cvTotQty(outCode) + k.units))) + '</div>';
   }
-  var H = DB.conversions.slice().reverse().slice(0, 30), cvE = isMgr() && can('convEdit') && !ME.readonly;
-  $('cvHist').innerHTML = cvEditForm() + (H.length ? '<div class="tbl"><table><thead><tr><th>#</th><th>' + esc(t('date')) + '</th><th>' + esc(t('cvItem')) + '</th><th>' + esc(t('cvUnits')) + '</th><th>' + esc(t('cvUnitCost')) + '</th><th>' + esc(t('cvSale')) + '</th><th>' + esc(t('cvProfit')) + '</th><th>' + esc(t('worker')) + '</th></tr></thead><tbody>' + H.map(function (x) {
+  var H = DB.conversions.slice().reverse(), cvE = isMgr() && can('convEdit') && !ME.readonly;
+  $('cvHist').innerHTML = cvEditForm() + (H.length ? monFold('cv', H, function (x) { return x.date; }, function (H) { return '<div class="tbl"><table><thead><tr><th>#</th><th>' + esc(t('date')) + '</th><th>' + esc(t('cvItem')) + '</th><th>' + esc(t('cvUnits')) + '</th><th>' + esc(t('cvUnitCost')) + '</th><th>' + esc(t('cvSale')) + '</th><th>' + esc(t('cvProfit')) + '</th><th>' + esc(t('worker')) + '</th></tr></thead><tbody>' + H.map(function (x) {
     return '<tr' + (CV_EDIT === x.id ? ' class="hl"' : '') + '><td>' + esc(x.id) + (x.edited ? '<small class="sub2"><span class="st warn">' + esc(t('ivEditedTag')) + '</span></small>' : '') + (cvE ? '<div style="margin-top:6px"><button class="btn sm" onclick="cvEdit(' + q(x.id) + ')">✏️ ' + esc(t('ivEditBtn')) + '</button></div>' : '') + '</td><td>' + esc(shortDate(x.date)) + '<small class="sub2">' + esc(ln(x.loc)) + '</small></td><td class="wrap">' + ihtml(String(x.srcItem), x.srcName) + '<small class="sub2">' + num(x.cartons) + ' × ' + num(x.per) + '</small></td><td class="wrap"><b>' + num(x.units) + '</b> × ' + ihtml(String(x.outItem), x.outName) + '</td><td class="n">' + num(x.unitCost) + '</td><td class="n">' + (Number(x.salePrice) ? num(x.salePrice) : '—') + '</td><td class="n ' + (Number(x.profit) >= 0 ? 'pos' : 'neg') + '">' + (Number(x.salePrice) ? money(x.profit) : '—') + '</td><td><bdi>' + esc(nmT(x.worker)) + '</bdi></td></tr>';
-  }).join('') + '</tbody></table></div>' : '<p class="empty">' + esc(t('noData')) + '</p>');
+  }).join('') + '</tbody></table></div>'; }) : '<p class="empty">' + esc(t('noData')) + '</p>');
   cvEditPackSync(); cvQDraw();
 }
 
@@ -19992,7 +20002,7 @@ function ntOpen(kind, taskId, preNames) {
   var pre = preNames && preNames.length ? preNames : (t0 && pool.length === 1 ? pool : []); NT_PH = null;
   var h = '<h2>' + (kind === 'note' ? '📌 ' + esc(t('ntAddNote')) : '👏 ' + esc(t('ntAddPraise'))) + '</h2>' + (t0 ? '<p class="muted">🧹 ' + esc(mtTitle(t0)) + '</p>' : '') +
     '<b>' + esc(t('ntWho')) + '</b><div class="ntChk">' + pool.map(function (n) { return '<label><input type="checkbox" value="' + esc(n) + '"' + (pre.indexOf(n) > -1 ? ' checked' : '') + '> <bdi>' + esc(n) + '</bdi></label>'; }).join('') + '</div>' +
-    '<b>' + esc(t(kind === 'note' ? 'ntTextL' : 'ntTextP')) + ' <span class="neg">*</span></b><textarea id="ntTxt" rows="3" placeholder="' + esc(t(kind === 'note' ? 'ntPhN' : 'ntPhP')) + '"></textarea>' +
+    '<b>' + esc(t(kind === 'note' ? 'ntTextL' : 'ntTextP')) + (kind === 'note' ? ' <span class="neg">*</span>' : '') + '</b><textarea id="ntTxt" rows="3" placeholder="' + esc(t(kind === 'note' ? 'ntPhN' : 'ntPhP')) + '"></textarea>' +
     '<label class="ntPhB"><input type="file" accept="image/*" capture="environment" hidden onchange="ntPhPick(this)"><span id="ntPhV">📷 ' + esc(t('ntPhoto')) + '</span></label>' +
     (kind === 'note' && t0 ? '<label class="ntRd"><input type="checkbox" id="ntRedo" checked> ' + esc(t('ntRedoL')) + '</label>' : '') +
     '<div class="tmzCd muted" style="font-size:12px">' + esc(t(kind === 'note' ? 'ntInfoN' : 'ntInfoP')) + '</div>' +
@@ -20002,7 +20012,7 @@ function ntOpen(kind, taskId, preNames) {
 function ntPhPick(el) { var f = el.files && el.files[0]; if (!f) return; resizePhoto(f, function (p) { NT_PH = p; $('ntPhV').innerHTML = '<img src="' + esc(p.url) + '" alt="" style="max-height:110px;border-radius:10px">'; }); }
 function ntNoteSave(kind, taskId) {
   var names = [].map.call(document.querySelectorAll('#tmzOv .ntChk input:checked'), function (i) { return i.value; }), txt = $('ntTxt').value.trim();
-  if (!names.length) { toast('⚠️ ' + t('ntNeedWho'), true); return; } if (txt.length < 3) { toast('⚠️ ' + t('ntNeedTxt'), true); return; }
+  if (!names.length) { toast('⚠️ ' + t('ntNeedWho'), true); return; } if (kind === 'praise' && !txt) txt = NT_PD; if (kind === 'praise' && txt.length < 3) txt = NT_PD + ' ' + txt; if (txt.length < 3) { toast('⚠️ ' + t('ntNeedTxt'), true); return; }
   $('ntGo').disabled = true;
   run('noteOp', ['add', { kind: kind, names: names, text: txt, taskId: taskId || '', redo: !!($('ntRedo') && $('ntRedo').checked), photo: NT_PH }], kind === 'note' ? '📌 ' + t('ntDoneN') : '👏 ' + t('ntDoneP'), function () { tmzOvClose(); NT_PH = null; });
 }
@@ -20019,10 +20029,21 @@ function ntList(n) {
 }
 function ntCancel(id, n) { ask({ title: t('ntCancelQ'), reason: true, danger: true, ok: t('ntCancelB') }).then(function (r) { if (r) run('noteOp', ['cancel', { id: id, reason: r }], t('ntCancelDone'), function () { ntList(n); }); }); }
 function ntBadge(n) { var L = ntActive(n), ym = todayS().slice(0, 7), a = L.filter(function (x) { return x.kind === 'note' && String(x.at).slice(0, 7) === ym; }).length, b = L.filter(function (x) { return x.kind === 'praise' && String(x.at).slice(0, 7) === ym; }).length; return '<button type="button" class="ntBadge" onclick="ntList(' + esc(q(n)) + ')">📌 ' + a + ' · 👏 ' + b + '</button>'; }
+/* 470: الإشادة فوق في الرئيسية */
+var NT_PD = 'شغلك ممتاز';
+function ntWrd(s) { return /[0-9A-Za-z\u0600-\u06FF\u0900-\u09FF]/.test(String(s || '')); }
+function ntPraise() {
+  if (isMgr()) return ''; var n9 = attAbs(fmtDT(nowR())); /* يوم كامل: 24 ساعة من الإرسال */
+  return ntActive(ME.name).filter(function (x) { return x.kind === 'praise' && n9 - attAbs(x.at) < 1440; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 2).map(function (x) {
+    var t0 = x.taskId ? (DB.maintTasks || []).find(function (k) { return String(k.id) === String(x.taskId); }) : null, d = !ntWrd(x.text) || x.text === NT_PD;
+    return '<div class="ntP"><svg viewBox="0 0 48 48" width="58" height="58" aria-hidden="true"><path d="M15 27 9 45l9-3 5 6 4-14M33 27l6 18-9-3-5 6-4-14" fill="#C98A1B"/><circle cx="24" cy="19" r="17" fill="#F2BE4B" stroke="#C98A1B" stroke-width="2"/><path d="m24 8 3.3 7 7.7.9-5.700 5.200 1.500 7.600L24 24.900l-6.800 3.800 1.500-7.600-5.700-5.200 7.700-.9z" fill="#fff"/></svg><div><b class="ntPt">' + esc(t('ntBr', nmT(ME.name))) + '</b><div class="ntTx">' + esc(d ? t('ntBrD') : x.text) + (d && x.text && !ntWrd(x.text) ? ' ' + esc(x.text) : '') + '</div>' + (t0 ? '<div class="ntPk">' + esc(t('ntBrK')) + ' ' + esc(mtTitle(t0)) + '</div>' : '') +
+      (x.photo ? '<img class="ntImg" src="' + esc(photoSrc(x.photo)) + '" alt="" onclick="showPhoto(' + esc(q(x.photo)) + ')">' : '') + '<small>' + esc(t('ntPraiseT')) + ' · ' + esc(shortDate(x.at)) + '</small></div></div>';
+  }).join('');
+}
 /* بطاقات العامل في الرئيسية: آخر 3 أيام */
 function ntHomeCards() {
   if (isMgr()) return ''; var lim = sdAdd(todayS(), -3);
-  var L = ntActive(ME.name).filter(function (x) { return String(x.at).slice(0, 10) >= lim; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 3);
+  var L = ntActive(ME.name).filter(function (x) { return x.kind !== 'praise' && String(x.at).slice(0, 10) >= lim; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 3);
   return L.map(function (x) {
     var t0 = x.taskId ? (DB.maintTasks || []).find(function (k) { return String(k.id) === String(x.taskId); }) : null;
     return '<div class="ntCard ' + x.kind + '"><b>' + (x.kind === 'note' ? '📌 ' + esc(t('ntNoteT')) : '👏 ' + esc(t('ntPraiseT'))) + '</b><div>' + (t0 ? '🧹 ' + esc(mtTitle(t0)) + ': ' : '') + '«' + esc(x.text) + '»</div>' +
@@ -20525,6 +20546,8 @@ function renderProfit() {
 })();
 
 var TRQ_Q = {}, TRQ_OPEN = '', TRQ_PH = null, TRQ_TAB = 'act';
+function trqDn(r) { return r.status === 'مستلم' ? r.recvAt || r.created : r.status === 'ملغى' ? r.cancelAt || r.created : ''; }
+function trqLcs(id, from, to) { var o = id === 'trqTo' ? from : to, m = !isMgr() && !can('trqExec') ? myLocs() : []; return DB.locations.filter(function (l) { return l.code !== o && (!m.length || (m.indexOf(l.code) > -1) === (id === 'trqTo')); }); }
 function trqAll() { return (DB.trq || []).slice().sort(function (a, b) { return a.created < b.created ? 1 : -1; }); }
 function trqShorts() { return trqAll().filter(function (r) { return r.status === 'مستلم' && Number(r.shortage) > 0; }); }
 function trqShOpen(r) { return Number(r.shortage) > 0 && r.status === 'مستلم' && !r.shortRes; }
@@ -20568,7 +20591,7 @@ function renderTrq() {
     else newC = trqNewCard() + (isMgr() ? '<div class="cladd"><button type="button" class="ghost" onclick="TRQ_FORM=false;TRQ_Q={};renderTrq()">' + esc(t('cancel')) + '</button></div>' : '');
   }
   var act = trqMine(), open = trqAll().filter(function (r) { return (r.status === 'جديد' || r.status === 'قيد النقل') && act.indexOf(r) < 0 && trqSeeC(r); }),
-    hist = trqAll().filter(function (r) { return (r.status === 'مستلم' || r.status === 'ملغى') && trqSeeC(r); }).slice(0, 60);
+    hist = trqAll().filter(function (r) { return (r.status === 'مستلم' || r.status === 'ملغى') && trqSeeC(r); });
   var shorts = trqShorts(), sOpen = shorts.filter(trqShOpen).length;
   var btOn = can('brTrans'), btP = btOn && isMgr() ? (DB.brTrans || []).filter(function (k) { return k.status === 'بانتظار التعميد'; }).length : 0, onlyBt = btOn && !can('trqReq') && !can('trqExec') && !can('trqRecv') && !can('trqCancel') && !(DB.trq || []).some(function (r) { return r.by === ME.name; });
   if (onlyBt) TRQ_TAB = 'bt'; if (TRQ_TAB === 'bt' && !btOn) TRQ_TAB = 'act';
@@ -20586,11 +20609,11 @@ function renderTrq() {
   h += newC + trqWhyCard();
   if (TRQ_TAB === 'short') { $('v-trq').innerHTML = h + trqShortView(shorts); stackTables($('v-trq')); return; }
   /* 📋 «طلباتي» للعامل: الجارية + المكتملة + النواقص + طلبات الشراء في صفحة وحدة */
-  if (TRQ_TAB === 'mine') { var my9 = function (r) { return r.by === ME.name || r.recvBy === ME.name || r.execBy === ME.name; }, LM0 = open.concat(trqAll().filter(function (r) { return r.status === 'مستلم' || r.status === 'ملغى'; })).filter(my9).slice(0, 60); shorts = shorts.filter(my9); $('v-trq').innerHTML = h.replace(newC, '') + (LM0.length ? foldCards('trqm', LM0, trqCard) : '<div class="card"><p class="empty">' + esc(t('trqNone')) + '</p></div>') + (shorts.length ? trqShortView(shorts) : '') + (prqAll().length ? prqView() : ''); stackTables($('v-trq')); return; }
+  if (TRQ_TAB === 'mine') { var my9 = function (r) { return r.by === ME.name || r.recvBy === ME.name || r.execBy === ME.name; }, LM0 = open.concat(trqAll().filter(function (r) { return r.status === 'مستلم' || r.status === 'ملغى'; })).filter(my9); shorts = shorts.filter(my9); $('v-trq').innerHTML = h.replace(newC, '') + (LM0.length ? monFold('trqm', LM0, trqDn, function (A, m) { return foldCards('trqm' + m, A, trqCard); }) : '<div class="card"><p class="empty">' + esc(t('trqNone')) + '</p></div>') + (shorts.length ? trqShortView(shorts) : '') + (prqAll().length ? prqView() : ''); stackTables($('v-trq')); return; }
   if (TRQ_TAB === 'prq') { $('v-trq').innerHTML = h.replace(newC, '') + prqView(); return; }
   if (TRQ_TAB === 'bt') { var kv = btKeep(); $('v-trq').innerHTML = h + '<div id="btWrap"></div>'; btRender(kv); return; }
   var L = TRQ_TAB === 'act' ? act : TRQ_TAB === 'open' ? open : hist;
-  h += L.length ? foldCards('trq' + TRQ_TAB, L, trqCard) : '<div class="card"><p class="empty">' + esc(t('trqNone')) + '</p></div>';
+  h += L.length ? (TRQ_TAB === 'hist' ? monFold('trqh', L, trqDn, function (A, m) { return foldCards('trqh' + m, A, trqCard); }) : foldCards('trq' + TRQ_TAB, L, trqCard)) : '<div class="card"><p class="empty">' + esc(t('trqNone')) + '</p></div>';
   $('v-trq').innerHTML = h; trqDrStat();
 }
 /* إدخال الكمية بالكرتون (أساسي) والحبة: خانتان ظاهرتان + خانة مخفية تحمل الكمية بوحدة الصنف */
@@ -20646,7 +20669,7 @@ function trqDrLoad(to) { var d0 = trqDr(to); if (!d0) return; TRQ_Q = {}; Object
 function trqDrClear(to) { ask({ title: '🗑️ ' + t('trqDrClearQ'), msg: t('trqDrClearM'), ok: t('trqDrClear'), danger: true }).then(function (ok) { if (!ok) return; api('trqDraft', 'clear', { to: to }).then(function (r) { var d0 = r && r.draft; if (d0) DB.trqDraft = (DB.trqDraft || []).filter(function (x) { return x.to !== d0.to; }).concat([d0]); TRQ_Q = {}; renderTrq(); toast('✅ ' + t('trqDrCleared')); }, function (e) { toast(tErr(e.message || e), true); }); }); }
 function trqNewCard() {
   var from = $('trqFrom') ? $('trqFrom').value : MAINLOC, to = myOne() || ($('trqTo') ? $('trqTo').value : ''), f = $('trqFilter') ? $('trqFilter').value.trim().toLowerCase() : '', note = $('trqNote') ? $('trqNote').value : '';
-  function locSel(id, val) { return '<select id="' + id + '" onchange="TRQ_Q={};renderTrq()"' + (id === 'trqTo' && myOne() ? ' disabled' : '') + '><option value="">' + esc(t('choose')) + '</option>' + DB.locations.map(function (l) { return '<option value="' + esc(l.code) + '"' + (l.code === val ? ' selected' : '') + '>' + esc(ln(l.code)) + '</option>'; }).join('') + '</select>'; }
+  function locSel(id, val) { return '<select id="' + id + '" onchange="TRQ_Q={};renderTrq()"' + (id === 'trqTo' && myOne() ? ' disabled' : '') + '><option value="">' + esc(t('choose')) + '</option>' + trqLcs(id, from, to).map(function (l) { return '<option value="' + esc(l.code) + '"' + (l.code === val ? ' selected' : '') + '>' + esc(ln(l.code)) + '</option>'; }).join('') + '</select>'; }
   var h = '<div class="card"><h2>' + esc(t('trqNew')) + '</h2><p class="hint">' + esc(t('trqHint')) + '</p><div class="form">' +
     '<label><span>' + esc(t('from')) + '</span>' + locSel('trqFrom', from) + '</label><label><span>' + esc(t('to')) + '</span>' + locSel('trqTo', to) + '</label>' +
     (function () { var d0 = to ? trqDr(to) : null, n0 = d0 ? Object.keys(d0.q || {}).length : 0; if (!n0 || Object.keys(TRQ_Q).length) return ''; return '<div class="trqdraft wide"><div>📝 <b>' + esc(t('trqDrHave', n0)) + '</b><small>' + esc(t('trqDrBy', (d0.eds && d0.eds.length ? d0.eds : [d0.by]).map(nmT).join('، '), shortDate(d0.at))) + '</small></div><button type="button" class="primary sm" onclick="trqDrLoad(' + esc(q(to)) + ')">▶️ ' + esc(t('trqDrGo')) + '</button>' + (ME.readonly ? '' : '<button type="button" class="ghost sm" onclick="trqDrClear(' + esc(q(to)) + ')">🗑️ ' + esc(t('trqDrClear')) + '</button>') + '</div>'; })() +
@@ -20737,14 +20760,15 @@ function prqTable() {
     (locs.length > 1 ? '<div class="filters" style="margin-top:8px"><select onchange="PRQ_LOC=this.value;PRQ_SEL={};renderTrq()"><option value="">🏬 ' + esc(t('atAllLoc')) + '</option>' + locs.map(function (c) { return '<option value="' + esc(c) + '"' + (c === PRQ_LOC ? ' selected' : '') + '>' + esc(ln(c)) + '</option>'; }).join('') + '</select></div>' : '');
   var selN = Object.keys(PRQ_SEL).length;
   if (mg && PRQ_ST === 'جديد' && L.length) h += '<div class="prqbar"><label class="chk"><input type="checkbox"' + (selN && selN === L.length ? ' checked' : '') + ' onchange="PRQ_SEL={};if(this.checked)prqAll().filter(function(r){return r.status===\'جديد\'&&(!PRQ_LOC||r.to===PRQ_LOC)}).forEach(function(r){PRQ_SEL[r.id]=1});renderTrq()"> ' + esc(t('prqSelAll')) + '</label>' + (selN ? '<button class="primary sm" type="button" onclick="prqDo(\'bought\',Object.keys(PRQ_SEL))">✅ ' + esc(t('prqBought')) + ' (' + selN + ')</button><button class="ghost sm" type="button" onclick="prqDo(\'cancel\',Object.keys(PRQ_SEL))">✕ ' + esc(t('prqCancel')) + ' (' + selN + ')</button>' : '') + '</div>';
-  h += L.length ? '<div class="tbl xlt" data-xk="prq" data-xt="' + esc(t('prqListT')) + '"><table><thead><tr>' + (mg && PRQ_ST === 'جديد' ? '<th></th>' : '') + '<th>' + esc(t('item')) + '</th><th>' + esc(t('prqQty')) + '</th><th>' + esc(t('prqBranch')) + '</th><th>' + esc(t('prqWhen')) + '</th><th>' + esc(t('status')) + '</th>' + (mg ? '<th></th>' : '') + '</tr></thead><tbody>' + L.map(function (r) {
+  var tb9 = function (L, mk) { return '<div class="tbl xlt" data-xk="prq' + mk + '" data-xt="' + esc(t('prqListT')) + '"><table><thead><tr>' + (mg && PRQ_ST === 'جديد' ? '<th></th>' : '') + '<th>' + esc(t('item')) + '</th><th>' + esc(t('prqQty')) + '</th><th>' + esc(t('prqBranch')) + '</th><th>' + esc(t('prqWhen')) + '</th><th>' + esc(t('status')) + '</th>' + (mg ? '<th></th>' : '') + '</tr></thead><tbody>' + L.map(function (r) {
     var st = r.status === 'جديد' ? '<span class="st warn">🆕 ' + esc(t('prqStNew')) + '</span>' : r.status === 'تم الشراء' ? '<span class="st ok">✅ ' + esc(t('prqStDone')) + '</span><small class="sub2">' + esc(nmT(r.doneBy)) + ' · ' + esc(shortDate(r.doneAt)) + '</small>' : '<span class="st bad">✕ ' + esc(t('prqStCancel')) + '</span><small class="sub2">' + esc(r.cancelReason || '') + ' — ' + esc(nmT(r.doneBy)) + '</small>';
     var act = !mg ? '' : r.status === 'جديد' ? '<td class="ivact"><button class="btn sm" type="button" onclick="prqDo(\'bought\',[' + esc(q(r.id)) + '])">✅ ' + esc(t('prqBought')) + '</button><button class="ghost sm" type="button" onclick="prqDo(\'cancel\',[' + esc(q(r.id)) + '])">✕</button></td>' : '<td class="ivact"><button class="ghost sm" type="button" title="' + esc(t('prqReopen')) + '" onclick="prqDo(\'reopen\',[' + esc(q(r.id)) + '])">↩️</button></td>';
     return '<tr>' + (mg && PRQ_ST === 'جديد' ? '<td><input type="checkbox"' + (PRQ_SEL[r.id] ? ' checked' : '') + ' onchange="if(this.checked)PRQ_SEL[' + esc(q(r.id)) + ']=1;else delete PRQ_SEL[' + esc(q(r.id)) + '];renderTrq()"></td>' : '') +
       '<td><b>' + trqLbl(r.item, r.itemName) + '</b><small class="sub2">' + esc(r.id) + (r.trq ? ' · 🚚 ' + esc(r.trq) : '') + (r.note ? ' · 📝 ' + esc(r.note) : '') + '</small></td>' +
       '<td class="n"><b>' + esc(trqQT(r.item, r.qty)) + '</b>' + (r.avail > 0 ? '<small class="sub2">' + esc(t('prqOfReq', trqQT(r.item, r.req), trqQT(r.item, r.avail))) + '</small>' : '') + '</td>' +
       '<td>' + esc(ln(r.to)) + '<small class="sub2"><bdi>' + esc(nmT(r.by)) + '</bdi></small></td><td>' + esc(shortDate(r.created)) + '<small class="sub2">' + esc(attH12(String(r.created).slice(11, 16))) + '</small></td><td>' + st + '</td>' + act + '</tr>';
-  }).join('') + '</tbody></table></div>' : '<p class="empty">' + esc(t(PRQ_ST === 'جديد' ? 'prqNoneNew' : 'prqNone')) + '</p>';
+  }).join('') + '</tbody></table></div>'; };
+  h += L.length ? (PRQ_ST === 'جديد' ? tb9(L, '') : monFold('prq' + (PRQ_ST === 'تم الشراء' ? 'd' : PRQ_ST === 'ملغي' ? 'x' : 'a'), L, function (r) { return PRQ_OPEN_ST.indexOf(r.status) > -1 ? '' : r.doneAt || r.created; }, tb9)) : '<p class="empty">' + esc(t(PRQ_ST === 'جديد' ? 'prqNoneNew' : 'prqNone')) + '</p>';
   if (mg) h += prqToBox();
   return h + '</div>';
 }
@@ -20848,6 +20872,24 @@ function trqCreate() {
   if (!lines.length) return toast('⚠️ ' + t('trqNoLines'), true);
   run('trqOp', ['create', { from: from, to: to, lines: lines, note: $('trqNote').value.trim(), more: TRQ_MORE }], function () { TRQ_FORM = false; var sk = DB.prqSkip || []; if (sk.length) setTimeout(function () { ask({ title: '🛒 ' + t('shopSkipT'), msg: t('shopSkipMsg') + '\n' + sk.map(function (x0) { return '• ' + x0; }).join('\n'), ok: t('iiOk') }); }, 400); TRQ_MORE = {}; return (DB.lastTrq ? t('trqSent', DB.lastTrq) : '') + (DB.lastPrq ? (DB.lastTrq ? ' + ' : '✅ ') + t('prqSent', DB.lastPrq) : '') || (sk.length ? '🛒 ' + t('shopSkipT') : ''); }, function () { TRQ_Q = {}; TRQ_CAT = ''; $('trqNote').value = ''; TRQ_TAB = DB.lastTrq ? 'open' : 'prq'; renderTrq(); });
 }
+/* 470: كل شهر قائمة جديدة: الشهر الحالي ظاهر، والسابقة مطوية، وبحث فيها كلها.
+   dt = شهر السطر ('' = لسا مفتوح، يبقى فوق)، tx = نص البحث، dr = رسم السطور */
+var MF = {}, MFQ = {}, MFO = {}, MFID = '';
+function mfTx(r) { return [r.id, r.by, r.user, r.worker, r.itemName, r.srcName, r.outName, r.item, r.srcItem, r.outItem, r.loc && ln(r.loc), r.from && ln(r.from), r.to && ln(r.to), r.execBy, r.recvBy].concat(r.lines ? r.lines.map(function (l) { return l.item + ' ' + (IM[l.item] ? inm(l.item) : l.itemName || ''); }) : []).filter(Boolean).join(' '); }
+function monFold(key, L, dt, dr) {
+  MF[key] = { L: L, dt: dt, dr: dr }; if (MFID) L.forEach(function (r) { if (r.id === MFID) { var m = String(dt(r)).slice(0, 7); if (m && m !== todayS().slice(0, 7)) { MFO[key + m] = 1; XLFULL[key + m] = true; MFQ[key] = ''; MFID = ''; } } });
+  var old = L.some(function (r) { var m = String(dt(r)).slice(0, 7); return m && m < todayS().slice(0, 7); });
+  return (old ? '<input type="search" class="mfq" value="' + esc(MFQ[key] || '') + '" placeholder="' + esc(t('mfQ')) + '" oninput="MFQ[' + esc(q(key)) + ']=this.value;mfRe(' + esc(q(key)) + ')">' : '') + '<div id="mf_' + key + '">' + mfH(key) + '</div>';
+}
+function mfH(key) {
+  var F = MF[key], cur = todayS().slice(0, 7), Q = arN(MFQ[key] || ''), G = {}, now0 = [];
+  if (Q) { var W = Q.split(' ').filter(Boolean), R = F.L.filter(function (r) { var x = arN(mfTx(r)); return W.every(function (w) { return x.indexOf(w) > -1; }); }); return '<p class="muted mfn">' + esc(t('mfR', R.length)) + '</p>' + (R.length ? F.dr(R.slice(0, 60), 'q') : ''); }
+  F.L.forEach(function (r) { var m = String(F.dt(r)).slice(0, 7); if (!m || m >= cur) now0.push(r); else (G[m] = G[m] || []).push(r); });
+  var P = Object.keys(G).sort().reverse();
+  return '<div class="mfh"><b>' + esc(pfMN(cur)) + '</b><small>' + now0.length + '</small></div>' + (now0.length ? F.dr(now0, 'c') : '<p class="empty">' + esc(t('mfE')) + '</p>') +
+    (P.length ? '<div class="mfh mfp"><b>' + esc(t('mfP')) + '</b></div>' + P.map(function (m) { var o = MFO[key + m]; return '<button type="button" class="mfm' + (o ? ' on' : '') + '" aria-expanded="' + !!o + '" onclick="MFO[' + esc(q(key + m)) + ']=!MFO[' + esc(q(key + m)) + '];mfRe(' + esc(q(key)) + ')"><b>' + esc(pfMN(m)) + '</b><small>' + G[m].length + '</small><i>' + (o ? '▲' : '▼') + '</i></button>' + (o ? '<div class="mfb">' + F.dr(G[m], m) + '</div>' : ''); }).join('') : '');
+}
+function mfRe(key) { var b = $('mf_' + key); if (b) { b.innerHTML = mfH(key); try { stackTables(b); } catch (e) { } } }
 /* 📋 قائمة كروت طويلة: أول 6 + «عرض الكل» (ونفس الزر يصغّرها) */
 function foldCards(key, L, fn) {
   var n = 6, full = !!XLFULL[key] || L.length <= n + 1 || L.slice(n).some(function (r) { return TRQ_OPEN === r.id; });
